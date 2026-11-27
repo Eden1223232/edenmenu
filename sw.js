@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "edenfood-site";
-const SHELL_CACHE = "edenfood-site-shell-set-compositions-20261124-v1";
+const SHELL_CACHE = "edenfood-site-shell-sushi-trifle-20261127-v1";
 const SHELL_URLS = [
   "/",
   "/index.html",
@@ -9,10 +9,10 @@ const SHELL_URLS = [
   "/menu-search.css?v=street-199-search-20261005",
   "/eden-refresh.css?v=crew-shift-dance-20261114-v1",
   "/menu-data.js?v=set-compositions-20261124-v1",
-  "/extra-menu-data.js?v=set-compositions-20261124-v1",
+  "/extra-menu-data.js?v=sushi-trifle-20261127-v1",
   "/street-menu-data.js?v=menu-prices-20261031-v1",
   "/menu-search.js?v=street-199-search-20261005",
-  "/app.js?v=shift-profile-photo-20261118",
+  "/app.js?v=sushi-trifle-20261127-v1",
   "/assets/logo-eden.webp",
   "/assets/items/nori-100-gray.png",
   "/assets/snacks/fries.webp",
@@ -24,6 +24,7 @@ const SHELL_URLS = [
   "/assets/rolls/double-shrimp.png",
   "/assets/rolls/philadelphia-tataki-mango.png",
   "/assets/soups/tom-yam.jpg",
+  "/assets/extras/sushi-trifle.jpg",
   "/assets/mercedes/set-mercedes.png?v=gray-background-20261111-v2",
   "/assets/mercedes/car-front.png",
   "/assets/mercedes/car-rear.png",

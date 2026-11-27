@@ -47,7 +47,7 @@
     ],
   };
 
-  const barCategories = [
+  const extraCategories = [
     {
       id: "cold_drinks",
       label: "Холодные напитки",
@@ -100,6 +100,24 @@
       },
     ],
   },
+    {
+      id: "edenfood-sushi-trifle",
+      label: "Суши-Трайфл",
+      items: [
+        { catalogId: "edenfood-sushi-trifle-001", name: "Трайфл с лососем", image: "sushi-trifle.jpg", isNew: true, showInNewArrivals: true },
+        { catalogId: "edenfood-sushi-trifle-002", name: "Трайфл с креветкой", image: "sushi-trifle-shrimp.jpg" },
+        { catalogId: "edenfood-sushi-trifle-003", name: "Трайфл с тунцом", image: "sushi-trifle-tuna.jpg" },
+        { catalogId: "edenfood-sushi-trifle-004", name: "Трайфл с чукой", image: "sushi-trifle-chuka.jpg" },
+      ].map(({ image, ...item }) => ({
+        ...item,
+        price: "130 руб",
+        meta: "350 г",
+        description: "Приборы идут в комплекте.",
+        image: `assets/extras/${image}`,
+        imageFit: "contain",
+        source: "",
+      })),
+    },
     {
       id: "coffee",
       label: "Кофейные напитки",
@@ -205,7 +223,7 @@
     window.EDEN_MENU.unshift(tubeCategory);
   }
 
-  barCategories.forEach((category) => {
+  extraCategories.forEach((category) => {
     if (!existingCategoryIds.has(category.id)) window.EDEN_MENU.push(category);
   });
 
