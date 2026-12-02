@@ -30,6 +30,9 @@ const currentOrdersElement = document.querySelector("#customerCurrentOrders");
 const historyOrdersElement = document.querySelector("#customerOrderHistory");
 const checkoutCustomerName = document.querySelector("#checkoutCustomerName");
 const checkoutCustomerPhone = document.querySelector("#checkoutCustomerPhone");
+const holidayRaffleElements = document.querySelectorAll("[data-holiday-raffle]");
+const holidayRaffleEntryDeadline = Date.parse("2027-01-02T00:00:00+02:00");
+const holidayRaffleDisplayDeadline = Date.parse("2027-01-03T00:00:00+02:00");
 const deliveryFields = document.querySelector("#deliveryFields");
 const orderToast = document.querySelector("#orderToast");
 const defaultCategoryId = "seti";
@@ -709,6 +712,7 @@ function openProduct(id) {
 
 function openCart() {
   updateCheckoutIdentity();
+  updateHolidayRaffleVisibility();
   renderCart();
   if (!cartDialog.open) cartDialog.showModal();
 }
@@ -772,8 +776,22 @@ function setAccountOrdersStatus(message, type = "") {
   accountOrdersStatus.className = `account-status ${type}`.trim();
 }
 
-function updateCheckoutIdentity() {
-  if (checkoutCustomerName) checkoutCustomerName.value = customer?.name || "";
+function updateHolidayRaffleVisibility() {
+  const now = Date.now();
+  holidayRaffleElements.forEach((element) => {
+    const deadline = element.dataset.holidayRaffle === "checkout"
+      ? holidayRaffleEntryDeadline
+      : holidayRaffleDisplayDeadline;
+    element.hidden = now >= deadline;
+  });
+}
+
+function updateCheckoutIdentity({ resetName = false } = {}) {
+  if (checkoutCustomerName) {
+    checkoutCustomerName.readOnly = !customer;
+    checkoutCustomerName.placeholder = customer ? "Имя или ФИО" : "Войдите в аккаунт";
+    if (resetName || !customer) checkoutCustomerName.value = customer?.name || "";
+  }
   if (checkoutCustomerPhone) checkoutCustomerPhone.value = customer?.phone || "";
   if (accountButton) {
     accountButton.textContent = customer ? "Мои заказы" : "Войти / регистрация";
@@ -804,7 +822,7 @@ function setCustomer(value) {
     document.querySelector("#accountCustomerPhone").textContent = customer.phone;
     accountForm.reset();
   }
-  updateCheckoutIdentity();
+  updateCheckoutIdentity({ resetName: true });
   renderCustomerOrders();
 }
 
@@ -813,6 +831,12 @@ function orderDate(value) {
   return Number.isNaN(parsed.getTime())
     ? "Дата уточняется"
     : parsed.toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+}
+
+function holidayTicketNumbers(tickets) {
+  return Array.isArray(tickets)
+    ? tickets.filter((ticket) => Number.isSafeInteger(ticket) && ticket > 0).map((ticket) => `№${ticket}`).join(", ")
+    : "";
 }
 
 function orderCardMarkup(order) {
@@ -829,12 +853,21 @@ function orderCardMarkup(order) {
     ? [order.deliveryCity, order.deliveryStreet, order.deliveryHouse ? `дом ${order.deliveryHouse}` : "", order.deliveryApartment ? `кв. ${order.deliveryApartment}` : ""].filter(Boolean).join(", ")
     : "";
   const meta = [service, order.guestCount ? `${order.guestCount} персон` : "", address].filter(Boolean).join(" · ");
+  const holidayTickets = holidayTicketNumbers(order.holidayRaffleTickets);
+  const ticketStatus = order.holidayRaffleTicketsActive
+    ? "Участвуют в розыгрыше."
+    : order.status === "CANCELLED"
+      ? "Аннулированы."
+      : order.status === "PAID"
+        ? "Не участвуют по условиям розыгрыша."
+        : "Зарезервированы. Участвуют после оплаты до 1 января 2027 года включительно.";
   return `<article class="customer-order-card">
     <div class="customer-order-top"><div><div class="customer-order-title">Заказ №${escapeHtml(order.number)}</div><div class="customer-order-date">${escapeHtml(orderDate(order.orderedAt))}${meta ? ` · ${escapeHtml(meta)}` : ""}</div></div>
       <span class="customer-order-status ${statusClass}">${escapeHtml(order.statusLabel || "Статус обновляется")}</span></div>
     <p class="customer-order-items">${escapeHtml(order.itemsSummary || "Состав заказа уточняется")}</p>
     ${order.customerNote ? `<p class="customer-order-date">Примечание: ${escapeHtml(order.customerNote)}</p>` : ""}
     ${order.cancellationReason ? `<p class="customer-order-date">Причина: ${escapeHtml(order.cancellationReason)}</p>` : ""}
+    ${holidayTickets ? `<p class="holiday-raffle-order-tickets"><strong>Билеты новогоднего розыгрыша</strong><br>${holidayTickets}<br>${ticketStatus}</p>` : ""}
     <div class="customer-order-total"><span>Сумма</span><strong>${escapeHtml(formatPrice(order.totalKopecks))}</strong></div>
   </article>`;
 }
@@ -956,10 +989,16 @@ async function submitOrder(event) {
     return;
   }
   const form = new FormData(checkoutForm);
+  const customerName = String(form.get("customerName") || "").trim();
+  if (!customerName) {
+    setOrderStatus("Укажите имя или ФИО.", "is-error");
+    checkoutCustomerName?.focus();
+    return;
+  }
   const guestCount = String(form.get("guestCount") || "").trim();
   const basePayload = {
     serviceType: String(form.get("serviceType") || ""),
-    customerName: customer.name,
+    customerName,
     customerPhone: customer.phone,
     guestCount: guestCount ? Number(guestCount) : null,
     customerNote: String(form.get("customerNote") || ""),
@@ -1001,17 +1040,19 @@ async function submitOrder(event) {
       /* Nothing else is required after a successful submission. */
     }
     checkoutForm.reset();
-    updateCheckoutIdentity();
+    updateCheckoutIdentity({ resetName: true });
     updateDeliveryFields();
     renderMenu();
     renderCart();
     setOrderStatus("");
     cartDialog.close();
-    showToast(
-      `Заказ №${result.number} отправлен официанту. Его подтверждение и готовность будут видны в личном кабинете.`,
-    );
+    const reservedTickets = holidayTicketNumbers(result.holidayRaffleTickets);
+    const orderReceived = reservedTickets
+      ? `Заказ №${result.number} отправлен. Билеты ${reservedTickets} зарезервированы. Они участвуют после оплаты в срок.`
+      : `Заказ №${result.number} отправлен официанту. Его подтверждение и готовность будут видны в личном кабинете.`;
+    showToast(orderReceived);
     setAccountTab("current");
-    setAccountOrdersStatus(`Заказ №${result.number} отправлен. Ожидайте подтверждения официанта.`, "is-ok");
+    setAccountOrdersStatus(reservedTickets ? orderReceived : `Заказ №${result.number} отправлен. Ожидайте подтверждения официанта.`, "is-ok");
     if (!accountDialog.open) accountDialog.showModal();
     void refreshCustomerOrders();
   } catch (error) {
@@ -1073,6 +1114,13 @@ renderMenu();
 renderNewArrivals();
 renderCart();
 updateDeliveryFields();
+updateHolidayRaffleVisibility();
+if (Date.now() < holidayRaffleDisplayDeadline) {
+  const holidayVisibilityTimer = window.setInterval(() => {
+    updateHolidayRaffleVisibility();
+    if (Date.now() >= holidayRaffleDisplayDeadline) window.clearInterval(holidayVisibilityTimer);
+  }, 60000);
+}
 void syncCatalog();
 
 const mercedesProgressElements = {
