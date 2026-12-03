@@ -31,8 +31,8 @@ const historyOrdersElement = document.querySelector("#customerOrderHistory");
 const checkoutCustomerName = document.querySelector("#checkoutCustomerName");
 const checkoutCustomerPhone = document.querySelector("#checkoutCustomerPhone");
 const holidayRaffleElements = document.querySelectorAll("[data-holiday-raffle]");
-const holidayRaffleEntryDeadline = Date.parse("2027-01-02T00:00:00+02:00");
-const holidayRaffleDisplayDeadline = Date.parse("2027-01-03T00:00:00+02:00");
+const holidayRaffleEntryDeadline = Date.parse("2027-02-01T00:00:00+02:00");
+const holidayRaffleDisplayDeadline = Date.parse("2027-02-02T00:00:00+02:00");
 const deliveryFields = document.querySelector("#deliveryFields");
 const orderToast = document.querySelector("#orderToast");
 const defaultCategoryId = "seti";
@@ -860,7 +860,7 @@ function orderCardMarkup(order) {
       ? "Аннулированы."
       : order.status === "PAID"
         ? "Не участвуют по условиям розыгрыша."
-        : "Зарезервированы. Участвуют после оплаты до 1 января 2027 года включительно.";
+        : "Зарезервированы. Участвуют после оплаты до 31 января 2027 года включительно.";
   return `<article class="customer-order-card">
     <div class="customer-order-top"><div><div class="customer-order-title">Заказ №${escapeHtml(order.number)}</div><div class="customer-order-date">${escapeHtml(orderDate(order.orderedAt))}${meta ? ` · ${escapeHtml(meta)}` : ""}</div></div>
       <span class="customer-order-status ${statusClass}">${escapeHtml(order.statusLabel || "Статус обновляется")}</span></div>
@@ -1403,7 +1403,7 @@ void loadCustomerAccount();
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
     navigator.serviceWorker
-              .register("/sw.js?v=sushi-trifle-20261127-v1", { updateViaCache: "none" })
+      .register("/sw.js?v=holiday-raffle-20261203-v1", { updateViaCache: "none" })
       .then((registration) => registration.update())
       .catch(() => {
         /* Ordering remains available online when offline caching is unsupported. */

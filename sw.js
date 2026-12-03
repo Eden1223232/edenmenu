@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "edenfood-site";
-const SHELL_CACHE = "edenfood-site-shell-holiday-raffle-20261202-v1";
+const SHELL_CACHE = "edenfood-site-shell-holiday-raffle-20261203-v1";
 const SHELL_URLS = [
   "/",
   "/index.html",
@@ -13,7 +13,7 @@ const SHELL_URLS = [
   "/extra-menu-data.js?v=sushi-trifle-20261127-v1",
   "/street-menu-data.js?v=menu-prices-20261031-v1",
   "/menu-search.js?v=street-199-search-20261005",
-  "/app.js?v=holiday-raffle-20261202-v1",
+  "/app.js?v=holiday-raffle-20261203-v1",
   "/assets/logo-eden.webp",
   "/assets/items/nori-100-gray.png",
   "/assets/snacks/fries.webp",
@@ -26,7 +26,7 @@ const SHELL_URLS = [
   "/assets/rolls/philadelphia-tataki-mango.png",
   "/assets/soups/tom-yam.jpg",
   "/assets/extras/sushi-trifle.jpg",
-  "/assets/holiday/new-year-raffle-2027.jpg",
+  "/assets/holiday/new-year-raffle-2027.jpg?v=20261203-v1",
   "/assets/mercedes/set-mercedes.png?v=gray-background-20261111-v2",
   "/assets/mercedes/car-front.png",
   "/assets/mercedes/car-rear.png",
