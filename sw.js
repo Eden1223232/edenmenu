@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "edenfood-site";
-const SHELL_CACHE = "edenfood-site-shell-holiday-raffle-20261203-v1";
+const SHELL_CACHE = "edenfood-site-shell-holiday-raffle-20261206-v1";
 const SHELL_URLS = [
   "/",
   "/index.html",
