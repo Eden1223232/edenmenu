@@ -408,6 +408,37 @@ footer a { color: #d7d0ce; }
   .add-to-cart, .quantity-control { min-height: 33px; font-size: 8px; }
 }
 
+.snowfall {
+  position: fixed;
+  inset: 0;
+  z-index: 12;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.snowflake {
+  position: absolute;
+  top: -8px;
+  width: var(--flake-size);
+  height: var(--flake-size);
+  border-radius: 50%;
+  background: #f5faff;
+  box-shadow: 0 0 4px #d5ecff60;
+  opacity: var(--flake-opacity);
+  animation: snowflake-fall var(--flake-duration) linear var(--flake-delay) infinite;
+}
+
+@keyframes snowflake-fall {
+  from { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(calc(var(--flake-drift) * -0.25), 50vh, 0); }
+  to { transform: translate3d(var(--flake-drift), calc(100vh + 16px), 0); }
+}
+
+@media (max-width: 640px) {
+  .snowflake:nth-child(even) { display: none; }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .snowfall { display: none; }
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }

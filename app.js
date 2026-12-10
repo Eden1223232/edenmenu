@@ -47,6 +47,29 @@ const apiBase = ["localhost", "127.0.0.1"].includes(location.hostname)
 
 const menuCategories = [...window.EDEN_MENU];
 
+function startSnowfall() {
+  const layer = document.querySelector(".snowfall");
+  if (!layer) return;
+
+  const flakes = document.createDocumentFragment();
+  const flakeCount = 40;
+  for (let index = 0; index < flakeCount; index += 1) {
+    const flake = document.createElement("span");
+    const duration = 9 + Math.random() * 10;
+    flake.className = "snowflake";
+    flake.style.left = `${(index + Math.random()) * 100 / flakeCount}%`;
+    flake.style.setProperty("--flake-size", `${1.5 + Math.random() * 3}px`);
+    flake.style.setProperty("--flake-opacity", String(0.32 + Math.random() * 0.46));
+    flake.style.setProperty("--flake-drift", `${(Math.random() - 0.5) * 86}px`);
+    flake.style.setProperty("--flake-duration", `${duration}s`);
+    flake.style.setProperty("--flake-delay", `${-Math.random() * duration}s`);
+    flakes.append(flake);
+  }
+  layer.append(flakes);
+}
+
+startSnowfall();
+
 const escapeHtml = (value = "") =>
   String(value)
     .replaceAll("&", "&amp;")
@@ -1350,7 +1373,7 @@ void loadCustomerAccount();
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
     navigator.serviceWorker
-      .register("/sw.js?v=20261210-v1", { updateViaCache: "none" })
+      .register("/sw.js?v=20261210-v2", { updateViaCache: "none" })
       .then((registration) => registration.update())
       .catch(() => {
         /* Ordering remains available online when offline caching is unsupported. */
