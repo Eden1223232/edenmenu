@@ -49,15 +49,6 @@ main { overflow: clip; }
 .cart-count { display: inline-grid; min-width: 20px; height: 20px; margin-left: 4px; padding: 0 5px; place-items: center; border-radius: 999px; color: #fff; background: #09090a35; font-size: 10px; }
 
 /* A quiet campaign ribbon stays secondary to the menu. */
-.mercedes-announcement { width: min(calc(100% - 36px), var(--content-width)); min-height: 54px; margin: 13px auto 0; padding: 8px 14px; display: grid; grid-template-columns: auto minmax(0,1fr) auto auto; align-items: center; gap: 15px; border: 1px solid rgba(223,21,32,.26); border-radius: 13px; background: linear-gradient(100deg,#211113,#171315 64%,#121214); transition: border-color .2s ease, transform .2s ease; }
-.mercedes-announcement:hover { border-color: rgba(223,21,32,.58); transform: translateY(-1px); }
-.mercedes-announcement-mark { padding: 6px 8px; border: 1px solid rgba(255,255,255,.12); border-radius: 7px; color: #efb3b6; font-size: 9px; font-weight: 850; letter-spacing: .12em; }
-.mercedes-announcement-copy small, .mercedes-announcement-copy strong { display: block; }
-.mercedes-announcement-copy small { color: #d8787e; font-size: 8px; font-weight: 850; letter-spacing: .15em; }
-.mercedes-announcement-copy strong { margin-top: 3px; color: #f7f3f1; font-size: 12px; }
-.mercedes-announcement-count { display: flex; align-items: baseline; gap: 4px; padding: 3px 9px; border: 1px solid var(--edge); border-radius: 8px; background: #ffffff06; }
-.mercedes-announcement-count b { color: #fff; font-size: 16px; }
-.mercedes-announcement-count small, .mercedes-announcement-action { color: #bdb6b5; font-size: 10px; white-space: nowrap; }
 
 /* New cover composition: a bold editorial headline beside one large food image. */
 .menu-hero { position: relative; display: grid; grid-template-columns: minmax(0,.88fr) minmax(0,1.12fr); align-items: center; gap: clamp(20px,4vw,64px); width: min(calc(100% - 36px), var(--content-width)); min-height: 590px; margin: 18px auto 0; padding: clamp(28px,5.2vw,70px); overflow: hidden; isolation: isolate; border: 1px solid var(--edge); border-radius: 28px; background: radial-gradient(ellipse at 82% 48%,rgba(178,21,31,.17),transparent 34%),linear-gradient(118deg,#1a1a1d 0%,#111113 54%,#181315 100%); box-shadow: 0 28px 90px #0006; }
@@ -262,18 +253,6 @@ main { overflow: clip; }
 .quantity-control { min-height: 39px; border: 1px solid #ffffff25; border-radius: 9px; background: #ffffff06; }
 
 /* Campaign, contacts and checkout keep the same information and behavior. */
-.mercedes-campaign { position: relative; width: min(calc(100% - 36px),var(--content-width)); margin: 30px auto 60px; padding: clamp(25px,4vw,48px); overflow: hidden; border: 1px solid rgba(223,21,32,.22); border-radius: 23px; background: linear-gradient(130deg,#1c1214,#121214 57%,#181416); }
-.mercedes-campaign-glow { opacity: .34; }
-.mercedes-campaign-header { max-width: 700px; margin: 0 0 20px; }
-.mercedes-campaign-header h2 { font-size: clamp(31px,4vw,53px); letter-spacing: -.06em; }
-.mercedes-campaign-header h2 span { color: #e75a62; }
-.mercedes-campaign-header > p:last-child { color: #bcb5b4; font-size: 12px; line-height: 1.6; }
-.mercedes-progress-card, .mercedes-featured-set, .mercedes-car-prize, .mercedes-secondary-prize, .mercedes-remote-note { border-color: var(--edge); background-color: rgba(18,18,20,.84); }
-.mercedes-progress-card { border-radius: 14px; }
-.mercedes-featured-set, .mercedes-car-prize { border-radius: 16px; }
-.mercedes-rules-grid article { border-color: var(--edge); background: #ffffff04; }
-.mercedes-rules-grid h3 { color: #fff; }
-.mercedes-campaign-footnote { color: #aaa3a2; font-size: 9px; line-height: 1.55; }
 .contact-strip { display: grid; grid-template-columns: 1.2fr 1fr 1.2fr; gap: 0; margin-bottom: 22px; padding: 17px 19px; border: 1px solid var(--edge); border-radius: 14px; background: #151619; scroll-margin-top: 85px; }
 .contact-strip > div { padding: 4px 16px; border-right: 1px solid var(--edge); }
 .contact-strip > div:first-child { padding-left: 0; }
@@ -316,14 +295,6 @@ footer a { color: #d7d0ce; }
   .header-actions { margin-left: auto; }
   .site-header .header-action { min-height: 36px; padding: 0 10px; border-radius: 9px; font-size: 9px; }
   .cart-count { min-width: 17px; height: 17px; font-size: 9px; }
-  .mercedes-announcement { width: calc(100% - 22px); min-height: 46px; margin-top: 9px; padding: 6px 8px; grid-template-columns: auto minmax(0,1fr) auto; gap: 8px; border-radius: 10px; }
-  .mercedes-announcement-mark { padding: 5px 6px; font-size: 7px; }
-  .mercedes-announcement-copy small { font-size: 7px; }
-  .mercedes-announcement-copy strong { max-width: 235px; overflow: hidden; font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
-  .mercedes-announcement-count { padding: 3px 6px; }
-  .mercedes-announcement-count b { font-size: 13px; }
-  .mercedes-announcement-count small { font-size: 8px; }
-  .mercedes-announcement-action { display: none; }
   .menu-hero { grid-template-columns: 1fr; gap: 17px; width: calc(100% - 22px); min-height: 0; margin-top: 10px; padding: 23px 17px 15px; border-radius: 19px; }
   .menu-hero-copy { padding: 0; }
   .menu-hero-copy .eyebrow { margin-bottom: 14px; font-size: 8px; }
@@ -408,19 +379,6 @@ footer a { color: #d7d0ce; }
   .item-meta { font-size: 7px; }
   .item-purchase { padding-top: 9px; }
   .add-to-cart, .quantity-control { min-height: 35px; font-size: 9px; }
-  .mercedes-campaign { width: calc(100% - 24px); margin: 19px auto 35px; padding: 18px 14px; border-radius: 16px; }
-  .mercedes-campaign-header h2 { font-size: 31px; }
-  .mercedes-campaign-header > p:last-child { font-size: 10px; }
-  .mercedes-featured-set { grid-template-columns: 1fr; }
-  .mercedes-car-gallery { grid-template-columns: 1fr 1fr; }
-  .mercedes-car-photo-main { grid-column: 1/-1; }
-  .mercedes-specs li { font-size: 9px; }
-  .mercedes-rules-grid { grid-template-columns: 1fr 1fr; gap: 7px; }
-  .mercedes-rules-grid article { padding: 10px; }
-  .mercedes-rules-grid h3 { font-size: 12px; }
-  .mercedes-rules-grid p { font-size: 9px; }
-  .mercedes-remote-note { grid-template-columns: 1fr; gap: 12px; }
-  .mercedes-campaign-footnote { font-size: 8px; }
   .contact-strip { grid-template-columns: 1fr; gap: 0; padding: 7px 13px; }
   .contact-strip > div, .contact-strip > div:first-child, .contact-strip > div:last-child { padding: 10px 0; border-right: 0; border-bottom: 1px solid var(--edge); }
   .contact-strip > div:last-child { border-bottom: 0; }
@@ -437,7 +395,6 @@ footer a { color: #d7d0ce; }
   .account-header-button::before { content: none; }
   .brand img { width: 28px; height: 28px; }
   .brand { font-size: 18px; }
-  .mercedes-announcement-mark { display: none; }
   .shift-board { width: calc(100% - 16px); padding-inline: 11px; }
   .shift-board-heading h2 { font-size: 22px; }
   .shift-person { gap: 10px; min-height: 104px; padding: 7px; }
