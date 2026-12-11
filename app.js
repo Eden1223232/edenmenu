@@ -151,16 +151,9 @@ async function refreshCurrentShifts() {
   }
 }
 
-const normalizedName = (value) =>
-  String(value || "")
-    .trim()
-    .toLocaleLowerCase("ru-RU")
-    .replaceAll("ё", "е")
-    .replace(/\s+/g, " ");
-
+window.EdenPublicCatalog.identify(menuCategories);
 menuCategories.forEach((category) => {
-  category.items.forEach((item, index) => {
-    item.catalogId ||= `edenfood-${category.id}-${String(index + 1).padStart(3, "0")}`;
+  category.items.forEach((item) => {
     item.priceKopecks = parsePriceKopecks(item.price);
     item.available = item.sellable !== false && item.priceKopecks !== null;
   });
@@ -259,7 +252,7 @@ function readCart() {
     return Object.fromEntries(
       Object.entries(stored)
         .map(([id, quantity]) => [id, Math.min(20, Math.max(0, Math.floor(Number(quantity))))])
-        .filter(([id, quantity]) => catalogById.has(id) && quantity > 0),
+        .filter(([id, quantity]) => /^[\w-]{1,96}$/.test(id) && quantity > 0),
     );
   } catch {
     return {};
@@ -1102,30 +1095,31 @@ async function submitOrder(event) {
 async function syncCatalog() {
   try {
     const response = await fetchWithTimeout(
-      `${apiBase}/api/public-menu?v=price-update-20261017`,
-      { headers: { Accept: "application/json" } },
+      `${apiBase}/api/public-menu`,
+      { headers: { Accept: "application/json" }, cache: "no-store" },
       8000,
     );
     if (!response.ok) return;
     const data = await response.json();
-    const live = new Map((data.items || []).map((item) => [item.id, item]));
-    catalogById.forEach((item, id) => {
-      if (item.enquiryOnly) return;
-      const current = live.get(id);
-      if (!current || normalizedName(current.name) !== normalizedName(item.name)) {
-        item.available = false;
-        delete cart[id];
-        return;
-      }
-      item.available = true;
-      item.priceKopecks = current.priceKopecks;
-      item.price = formatPrice(current.priceKopecks);
-    });
+    if (!window.EdenPublicCatalog.merge(menuCategories, data, apiBase)) return;
+    catalogById.clear();
+    for (const category of menuCategories) {
+      for (const item of category.items) catalogById.set(item.catalogId, item);
+    }
+    for (const id of Object.keys(cart)) {
+      if (!catalogById.get(id)?.available) delete cart[id];
+    }
+    if (activeCategoryId !== "all" && !menuCategories.some((category) => category.id === activeCategoryId)) activeCategoryId = "all";
     persistCart();
+    renderFilters();
+    renderCategoryTiles();
     renderMenu();
     renderNewArrivals();
     renderCart();
-    if (productDialog?.open) renderProductDetail();
+    if (productDialog?.open) {
+      if (catalogById.has(selectedProductId)) renderProductDetail();
+      else productDialog.close();
+    }
   } catch {
     /* Static prices remain visible; the server still verifies them at checkout. */
   }
@@ -1373,7 +1367,7 @@ void loadCustomerAccount();
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
     navigator.serviceWorker
-      .register("/sw.js?v=20261210-v2", { updateViaCache: "none" })
+      .register("/sw.js?v=20261211-v1", { updateViaCache: "none" })
       .then((registration) => registration.update())
       .catch(() => {
         /* Ordering remains available online when offline caching is unsupported. */

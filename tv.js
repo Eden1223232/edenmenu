@@ -10,29 +10,34 @@
   const slideDuration = 10000;
   const menu = Array.isArray(window.EDEN_MENU) ? window.EDEN_MENU : [];
 
-  const orderedMenu = [
-    ...menu.filter((category) => category.id === "seti"),
-    ...menu.filter((category) => category.id !== "seti"),
-  ];
+  window.EdenPublicCatalog.identify(menu);
 
-  const slides = orderedMenu.flatMap((category) => {
-    const hasImages = category.layout !== "text-list" && category.items.some((item) => item.image);
-    const itemsPerSlide = hasImages ? 5 : 6;
-    const sectionPageCount = Math.ceil(category.items.length / itemsPerSlide);
-    const sectionSlides = [];
+  function buildSlides() {
+    const orderedMenu = [
+      ...menu.filter((category) => category.id === "seti"),
+      ...menu.filter((category) => category.id !== "seti"),
+    ];
+    return orderedMenu.flatMap((category) => {
+      const hasImages = category.layout !== "text-list" && category.items.some((item) => item.image);
+      const itemsPerSlide = hasImages ? 5 : 6;
+      const sectionPageCount = Math.ceil(category.items.length / itemsPerSlide);
+      const sectionSlides = [];
 
-    for (let start = 0; start < category.items.length; start += itemsPerSlide) {
-      sectionSlides.push({
-        category,
-        hasImages,
-        items: category.items.slice(start, start + itemsPerSlide),
-        sectionPage: Math.floor(start / itemsPerSlide) + 1,
-        sectionPageCount,
-      });
-    }
+      for (let start = 0; start < category.items.length; start += itemsPerSlide) {
+        sectionSlides.push({
+          category,
+          hasImages,
+          items: category.items.slice(start, start + itemsPerSlide),
+          sectionPage: Math.floor(start / itemsPerSlide) + 1,
+          sectionPageCount,
+        });
+      }
 
-    return sectionSlides;
-  });
+      return sectionSlides;
+    });
+  }
+
+  let slides = buildSlides();
 
   let activeIndex = 0;
   let timerId = 0;
@@ -180,4 +185,15 @@
   document.documentElement.style.setProperty("--slide-duration", `${slideDuration}ms`);
   revealControls();
   showSlide(0);
+  const apiBase = ["localhost", "127.0.0.1"].includes(location.hostname)
+    ? "http://localhost:3000"
+    : "https://app.edenfood.xyz";
+  fetch(`${apiBase}/api/public-menu`, { cache: "no-store" })
+    .then((response) => response.ok ? response.json() : null)
+    .then((data) => {
+      if (!window.EdenPublicCatalog.merge(menu, data, apiBase)) return;
+      slides = buildSlides();
+      showSlide(activeIndex);
+    })
+    .catch(() => { /* Play the built-in catalog when the API is unavailable. */ });
 })();
