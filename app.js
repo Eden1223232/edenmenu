@@ -16,6 +16,7 @@ const headerCartButton = document.querySelector("#headerCartButton");
 const floatingCartButton = document.querySelector("#floatingCartButton");
 const checkoutForm = document.querySelector("#checkoutForm");
 const checkoutSubmit = document.querySelector("#checkoutSubmit");
+const breakfastCheckoutNotice = document.querySelector("#breakfastCheckoutNotice");
 const orderStatus = document.querySelector("#orderStatus");
 const accountButton = document.querySelector("#accountButton");
 const accountDialog = document.querySelector("#accountDialog");
@@ -36,6 +37,13 @@ const holidayRaffleDisplayDeadline = Date.parse("2027-02-02T00:00:00+02:00");
 const deliveryFields = document.querySelector("#deliveryFields");
 const orderToast = document.querySelector("#orderToast");
 const defaultCategoryId = "seti";
+const breakfastHours = "11:00–17:00 по местному времени";
+const restaurantHourFormat = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Europe/Chisinau",
+  hour: "2-digit",
+  hourCycle: "h23",
+});
+let restaurantClock = null;
 const productDialog = document.querySelector("#productDialog");
 const productDetail = document.querySelector("#productDetail");
 let selectedProductId = null;
@@ -207,7 +215,9 @@ const featuredCategoryOrder = [
   "street_rolls",
   "seti",
   "urumaki",
+  "sweet-rolls",
   "roll_vtemp",
+  "breakfasts",
   "desserts",
   "garnishes",
   "soups",
@@ -272,6 +282,29 @@ let customer = null;
 let customerOrders = [];
 let accountMode = "login";
 
+function acceptsBreakfastAt(time) {
+  const hour = Number(restaurantHourFormat.format(time));
+  return hour >= 11 && hour < 17;
+}
+
+function restaurantNow() {
+  return restaurantClock
+    ? restaurantClock.serverTime + performance.now() - restaurantClock.receivedAt
+    : Date.now();
+}
+
+let breakfastsOpen = acceptsBreakfastAt(restaurantNow());
+
+function breakfastBlocked(lines) {
+  return !acceptsBreakfastAt(restaurantNow()) && lines.some(({ item }) => item.breakfast);
+}
+
+function breakfastHoursMarkup(item) {
+  return item.breakfast
+    ? `<small class="breakfast-hours">Ежедневно <strong>${breakfastHours}</strong></small>`
+    : "";
+}
+
 function cartLines() {
   return Object.entries(cart)
     .map(([id, quantity]) => ({ item: catalogById.get(id), quantity }))
@@ -306,6 +339,10 @@ function quantityControlMarkup(item, compact = false) {
     return '<span class="unavailable-label">Временно недоступно</span>';
   const quantity = cart[item.catalogId] || 0;
   const id = escapeHtml(item.catalogId);
+  const breakfastClosed = item.breakfast && !breakfastsOpen;
+  if (breakfastClosed && (!compact || !quantity)) {
+    return '<span class="unavailable-label">Сейчас завтраки недоступны</span>';
+  }
   if (!quantity)
     return `
       <button class="add-to-cart ${compact ? "add-to-cart--compact" : ""}" type="button"
@@ -317,7 +354,7 @@ function quantityControlMarkup(item, compact = false) {
     <div class="quantity-control ${compact ? "quantity-control--compact" : ""}" aria-label="Количество ${escapeHtml(item.name)}">
       <button type="button" data-cart-action="decrease" data-item-id="${id}" aria-label="Уменьшить количество">−</button>
       <strong>${quantity}</strong>
-      <button type="button" data-cart-action="increase" data-item-id="${id}" aria-label="Увеличить количество">+</button>
+      <button type="button" data-cart-action="increase" data-item-id="${id}" aria-label="Увеличить количество"${breakfastClosed ? " disabled" : ""}>+</button>
     </div>`;
 }
 
@@ -345,9 +382,13 @@ function itemCard(item) {
     ? `<img class="${imageClass}" src="${escapeHtml(item.image)}" alt="${escapeHtml(item.name)}" loading="lazy" decoding="async">`
     : `<div class="item-image item-image-placeholder" aria-hidden="true"><span>${escapeHtml(item.name)}</span></div>`;
   const newBadge = item.isNew ? '<span class="item-new-badge">Новинка!</span>' : "";
+  const textOnly = item.textOnly && !item.image;
+  const photo = textOnly ? "" : `
+    <button class="product-image-button" type="button" data-product-id="${escapeHtml(item.catalogId)}" aria-label="Фото и состав: ${escapeHtml(item.name)}">${imageMarkup}${newBadge}<span class="image-expand" aria-hidden="true">↗</span></button>`;
   article.innerHTML = `
-    <button class="product-image-button" type="button" data-product-id="${escapeHtml(item.catalogId)}" aria-label="Фото и состав: ${escapeHtml(item.name)}">${imageMarkup}${newBadge}<span class="image-expand" aria-hidden="true">↗</span></button>
+    ${photo}
     <div class="item-body">
+      ${textOnly && item.isNew ? '<span class="item-new-badge item-new-badge--inline">Новинка!</span>' : ""}
       <div class="item-top">
         <h4><button class="product-name-button" type="button" data-product-id="${escapeHtml(item.catalogId)}">${escapeHtml(item.name)}</button></h4>
         <span class="price-stack">
@@ -355,8 +396,9 @@ function itemCard(item) {
           <span class="price">${escapeHtml(item.price)}</span>
         </span>
       </div>
-      <p class="item-desc">${escapeHtml(item.description || "Состав уточните у администратора.")}</p>
+      <p class="item-desc${item.composition ? " item-desc--full" : ""}">${escapeHtml(item.description || "Состав уточните у администратора.")}</p>
       ${item.meta ? `<div class="item-meta"><span>${escapeHtml(item.meta)}</span></div>` : ""}
+      ${breakfastHoursMarkup(item)}
       <div class="item-purchase">${quantityControlMarkup(item)}</div>
     </div>
   `;
@@ -454,6 +496,9 @@ function renderMenu() {
     title.className = "category-title";
     title.id = category.id;
     title.innerHTML = `<span>${String(items.length).padStart(2, "0")}</span><h3>${escapeHtml(category.label)}</h3>`;
+    if (category.id === "breakfasts") {
+      title.insertAdjacentHTML("beforeend", `<p class="category-description breakfast-category-hours">Ежедневно <strong>${breakfastHours}</strong></p>`);
+    }
     if (category.description) title.insertAdjacentHTML("beforeend", `<p class="category-description">${escapeHtml(category.description)}</p>`);
     const featuredItems =
       category.layout === "text-list"
@@ -491,7 +536,9 @@ function updateCartIndicators() {
   });
   headerCartButton?.classList.toggle("has-items", summary.count > 0);
   floatingCartButton?.classList.toggle("has-items", summary.count > 0);
-  if (checkoutSubmit) checkoutSubmit.disabled = !summary.count || submitting;
+  const unavailable = breakfastBlocked(cartLines());
+  if (breakfastCheckoutNotice) breakfastCheckoutNotice.hidden = !unavailable;
+  if (checkoutSubmit) checkoutSubmit.disabled = !summary.count || submitting || unavailable;
 }
 
 function renderCart() {
@@ -504,6 +551,7 @@ function renderCart() {
           <div class="cart-line-copy">
             <strong>${escapeHtml(item.name)}</strong>
             <small>${escapeHtml(item.meta || "")} ${item.meta ? "·" : ""} ${escapeHtml(formatPrice(item.priceKopecks))}</small>
+            ${breakfastHoursMarkup(item)}
           </div>
           ${quantityControlMarkup(item, true)}
           <b>${escapeHtml(formatPrice(item.priceKopecks * quantity))}</b>
@@ -545,6 +593,10 @@ function renderCart() {
 function changeQuantity(id, delta) {
   const item = catalogById.get(id);
   if (!item?.available) return;
+  if (delta > 0 && item.breakfast && !acceptsBreakfastAt(restaurantNow())) {
+    refreshBreakfastAvailability();
+    return;
+  }
   const next = Math.min(20, Math.max(0, (cart[id] || 0) + delta));
   if (next) cart[id] = next;
   else delete cart[id];
@@ -656,32 +708,39 @@ function renderNewArrivals() {
         productId: document.activeElement.dataset.productId,
       }
     : null;
-  newArrivalItems = [...catalogById.values()].filter((item) => item.isNew && (item.available || item.showInNewArrivals));
+  newArrivalItems = [...catalogById.values()]
+    .filter((item) => item.isNew && (item.available || item.showInNewArrivals))
+    .sort((left, right) => (left.newArrivalOrder ?? Number.MAX_SAFE_INTEGER) - (right.newArrivalOrder ?? Number.MAX_SAFE_INTEGER));
   newArrivalsSection.hidden = newArrivalItems.length === 0;
   stopNewArrivalsTimer();
   if (!newArrivalItems.length) return;
   currentNewArrival = Math.min(currentNewArrival, newArrivalItems.length - 1);
-  newArrivalsTrack.innerHTML = newArrivalItems.map((item, index) => `
-    <article class="new-arrival-slide" aria-label="Новинка ${index + 1} из ${newArrivalItems.length}" aria-hidden="true" inert>
-      <button class="new-arrival-photo" type="button" data-product-id="${escapeHtml(item.catalogId)}" aria-label="Посмотреть ${escapeHtml(item.name)}">
+  newArrivalsTrack.innerHTML = newArrivalItems.map((item, index) => {
+    const textOnly = item.textOnly && !item.image;
+    return `
+    <article class="new-arrival-slide${textOnly ? " new-arrival-slide--text" : ""}" aria-label="Новинка ${index + 1} из ${newArrivalItems.length}" aria-hidden="true" inert>
+      ${textOnly ? "" : `<button class="new-arrival-photo" type="button" data-product-id="${escapeHtml(item.catalogId)}" aria-label="Посмотреть ${escapeHtml(item.name)}">
         ${item.image
           ? `<img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.name)}" ${index === 0 ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">`
           : `<span class="new-arrival-placeholder" aria-hidden="true">EDEN</span>`}
         <span class="new-arrival-badge">Новинка</span>
         <span class="new-arrival-photo-hint">Смотреть состав <span aria-hidden="true">↗</span></span>
-      </button>
+      </button>`}
       <div class="new-arrival-copy">
+        ${textOnly ? '<span class="item-new-badge item-new-badge--inline">Новинка!</span>' : ""}
         <p class="eyebrow">Попробуйте первым</p>
         <h3><button type="button" data-product-id="${escapeHtml(item.catalogId)}">${escapeHtml(item.name)}</button></h3>
         ${item.meta ? `<span class="new-arrival-meta">${escapeHtml(item.meta)}</span>` : ""}
-        <p class="new-arrival-description">${escapeHtml(item.description || "Новинка меню EDEN.")}</p>
+        <p class="new-arrival-description${item.composition ? " new-arrival-description--full" : ""}">${escapeHtml(item.description || "Новинка меню EDEN.")}</p>
+        ${breakfastHoursMarkup(item)}
         <div class="new-arrival-purchase">
           <strong>${escapeHtml(item.price)}</strong>
           ${item.originalPriceKopecks ? `<s>${escapeHtml(formatPrice(item.originalPriceKopecks))}</s>` : ""}
           ${quantityControlMarkup(item)}
         </div>
       </div>
-    </article>`).join("");
+    </article>`;
+  }).join("");
   newArrivalsDots.innerHTML = newArrivalItems.map((item, index) =>
     `<button type="button" aria-label="Показать новинку ${index + 1}: ${escapeHtml(item.name)}" aria-current="false" data-new-arrival-index="${index}"></button>`,
   ).join("");
@@ -711,10 +770,14 @@ function renderNewArrivals() {
 function renderProductDetail() {
   const item = catalogById.get(selectedProductId);
   if (!item) return;
-  productDetail.innerHTML = `<div class="product-detail-photo">${item.image ? `<img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.name)}">` : '<span>EDENFOOD</span>'}${item.isNew ? '<span class="item-new-badge">Новинка!</span>' : ''}</div>
-    <div class="product-detail-copy"><p class="eyebrow">Меню EDEN</p><h2 id="productTitle">${escapeHtml(item.name)}</h2>
-      <p>${escapeHtml(item.description || "Состав уточните у администратора.")}</p>
+  const textOnly = item.textOnly && !item.image;
+  productDetail.classList.toggle("product-detail--text", Boolean(textOnly));
+  productDetail.innerHTML = `${textOnly ? "" : `<div class="product-detail-photo">${item.image ? `<img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.name)}">` : '<span>EDENFOOD</span>'}${item.isNew ? '<span class="item-new-badge">Новинка!</span>' : ''}</div>`}
+    <div class="product-detail-copy">${textOnly && item.isNew ? '<span class="item-new-badge item-new-badge--inline">Новинка!</span>' : ""}
+      <p class="eyebrow">Меню EDEN</p><h2 id="productTitle">${escapeHtml(item.name)}</h2>
+      <p${item.composition ? ' class="product-description--full"' : ""}>${escapeHtml(item.description || "Состав уточните у администратора.")}</p>
       <small>${escapeHtml(item.meta || "")}</small>
+      ${breakfastHoursMarkup(item)}
       <div class="product-detail-purchase"><strong>${escapeHtml(item.price)}</strong>${quantityControlMarkup(item)}</div>
       ${item.imageNote ? `<small class="image-note">${escapeHtml(item.imageNote)}</small>` : ''}</div>`;
 }
@@ -997,7 +1060,12 @@ async function logoutCustomer() {
 
 async function submitOrder(event) {
   event.preventDefault();
-  if (submitting || !cartSummary().count) return;
+  const lines = cartLines();
+  if (submitting || !lines.length) return;
+  if (breakfastBlocked(lines)) {
+    refreshBreakfastAvailability();
+    return;
+  }
   if (!customer) {
     cartDialog.close();
     await openAccountDialog("login");
@@ -1022,7 +1090,7 @@ async function submitOrder(event) {
     deliveryStreet: String(form.get("deliveryStreet") || ""),
     deliveryHouse: String(form.get("deliveryHouse") || ""),
     deliveryApartment: String(form.get("deliveryApartment") || ""),
-    items: cartLines().map((line) => ({
+    items: lines.map((line) => ({
       menuItemId: line.item.catalogId,
       quantity: line.quantity,
     })),
@@ -1102,9 +1170,18 @@ async function syncCatalog() {
     if (!response.ok) return;
     const data = await response.json();
     if (!window.EdenPublicCatalog.merge(menuCategories, data, apiBase)) return;
+    const serverTime = Date.parse(data.restaurantNow);
+    if (Number.isFinite(serverTime)) restaurantClock = { serverTime, receivedAt: performance.now() };
+    breakfastsOpen = acceptsBreakfastAt(restaurantNow());
     catalogById.clear();
     for (const category of menuCategories) {
-      for (const item of category.items) catalogById.set(item.catalogId, item);
+      for (const item of category.items) {
+        if (category.id === "breakfasts" || item.catalogId.startsWith("edenfood-breakfasts-")) {
+          item.breakfast = true;
+          item.textOnly = !item.image;
+        }
+        catalogById.set(item.catalogId, item);
+      }
     }
     for (const id of Object.keys(cart)) {
       if (!catalogById.get(id)?.available) delete cart[id];
@@ -1125,6 +1202,16 @@ async function syncCatalog() {
   }
 }
 
+function refreshBreakfastAvailability() {
+  const open = acceptsBreakfastAt(restaurantNow());
+  if (open === breakfastsOpen) return;
+  breakfastsOpen = open;
+  renderMenu();
+  renderNewArrivals();
+  renderCart();
+  if (productDialog?.open) renderProductDetail();
+}
+
 renderFilters();
 renderCategoryTiles();
 renderMenu();
@@ -1142,10 +1229,16 @@ void syncCatalog();
 
 void refreshCurrentShifts();
 window.setInterval(() => {
-  if (!document.hidden) void refreshCurrentShifts();
+  if (!document.hidden) {
+    void refreshCurrentShifts();
+    refreshBreakfastAvailability();
+  }
 }, 15000);
 document.addEventListener("visibilitychange", () => {
-  if (!document.hidden) void refreshCurrentShifts();
+  if (!document.hidden) {
+    void refreshCurrentShifts();
+    refreshBreakfastAvailability();
+  }
 });
 
 let shiftHoldTimer = 0;

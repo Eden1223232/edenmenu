@@ -165,8 +165,8 @@ main { overflow: clip; }
 .new-arrival-purchase > strong { margin-right: auto; color: #fff; font-size: 22px; }
 .new-arrival-purchase > s { color: #9e9997; }
 .new-arrival-purchase .add-to-cart { padding: 0 17px; }
-.new-arrivals-footer { display: flex; justify-content: space-between; align-items: center; min-height: 35px; color: #8f8c8b; font-size: 9px; }
-.new-arrivals-dots { display: flex; gap: 6px; }
+.new-arrivals-footer { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 35px; color: #8f8c8b; font-size: 9px; }
+.new-arrivals-dots { display: flex; flex-wrap: wrap; gap: 6px; }
 .new-arrivals-dots button { width: 20px; height: 4px; padding: 0; border: 0; border-radius: 10px; background: #4b4a4d; cursor: pointer; transition: width .2s,background .2s; }
 .new-arrivals-dots button.is-active { width: 32px; background: var(--brand-red); }
 .new-arrivals-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -248,6 +248,15 @@ main { overflow: clip; }
 .item-desc { display: -webkit-box; margin: 7px 0 0; overflow: hidden; color: #aaa6a5; font-size: 9px; line-height: 1.5; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
 .item-meta { margin-top: 8px; color: #d2a871; font-size: 8px; }
 .item-purchase { margin-top: auto; padding-top: 12px; }
+.item-new-badge--inline { position: static; align-self: flex-start; margin-bottom: 10px; }
+.item-desc--full, .new-arrival-description--full, .product-description--full { display: block; white-space: pre-line; }
+.new-arrival-slide--text, #productDetail.product-detail--text { grid-template-columns: 1fr; }
+.new-arrival-slide--text .new-arrival-copy { max-width: 650px; }
+.breakfast-hours { display: block; margin-top: 8px; color: #e5bc85; font-size: 11px; line-height: 1.4; }
+.category-description.breakfast-category-hours { color: #e5bc85; font-size: 12px; }
+.new-arrival-copy .breakfast-hours { margin: 0 0 15px; }
+.product-detail-copy .breakfast-hours { color: #e5bc85; }
+.breakfast-checkout-notice { margin: 0; padding: 12px; border: 1px solid #e5bc8566; border-radius: 9px; color: #f4dbba; background: #76562e38; font-size: 13px; line-height: 1.5; }
 .add-to-cart { min-height: 39px; border-radius: 9px; background: #971820; font-size: 10px; }
 .add-to-cart:hover { background: var(--brand-red); }
 .quantity-control { min-height: 39px; border: 1px solid #ffffff25; border-radius: 9px; background: #ffffff06; }
