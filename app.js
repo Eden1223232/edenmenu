@@ -16,7 +16,6 @@ const headerCartButton = document.querySelector("#headerCartButton");
 const floatingCartButton = document.querySelector("#floatingCartButton");
 const checkoutForm = document.querySelector("#checkoutForm");
 const checkoutSubmit = document.querySelector("#checkoutSubmit");
-const breakfastCheckoutNotice = document.querySelector("#breakfastCheckoutNotice");
 const orderStatus = document.querySelector("#orderStatus");
 const accountButton = document.querySelector("#accountButton");
 const accountDialog = document.querySelector("#accountDialog");
@@ -36,14 +35,7 @@ const holidayRaffleEntryDeadline = Date.parse("2027-02-01T00:00:00+02:00");
 const holidayRaffleDisplayDeadline = Date.parse("2027-02-02T00:00:00+02:00");
 const deliveryFields = document.querySelector("#deliveryFields");
 const orderToast = document.querySelector("#orderToast");
-const defaultCategoryId = "seti";
-const breakfastHours = "11:00–17:00 по местному времени";
-const restaurantHourFormat = new Intl.DateTimeFormat("en-GB", {
-  timeZone: "Europe/Chisinau",
-  hour: "2-digit",
-  hourCycle: "h23",
-});
-let restaurantClock = null;
+const defaultCategoryId = "urumaki";
 const productDialog = document.querySelector("#productDialog");
 const productDetail = document.querySelector("#productDetail");
 let selectedProductId = null;
@@ -183,6 +175,17 @@ const stableItemSort = (category, rankItem) => {
   );
 };
 
+function prioritizePhiladelphia() {
+  const uramaki = menuCategories.find((category) => category.id === "urumaki");
+  if (!uramaki) return;
+  uramaki.label = "Топ продаж";
+  stableItemSort(uramaki, (item) =>
+    item.name.trimStart().toLocaleLowerCase("ru").startsWith("филадельфия") ? 0 : 1,
+  );
+}
+
+prioritizePhiladelphia();
+
 const garnishes = menuCategories.find((category) => category.id === "garnishes");
 if (garnishes) {
   const garnishOrder = new Map([
@@ -212,9 +215,9 @@ if (desserts) {
 }
 
 const featuredCategoryOrder = [
+  "urumaki",
   "street_rolls",
   "seti",
-  "urumaki",
   "sweet-rolls",
   "roll_vtemp",
   "vegan",
@@ -283,29 +286,6 @@ let customer = null;
 let customerOrders = [];
 let accountMode = "login";
 
-function acceptsBreakfastAt(time) {
-  const hour = Number(restaurantHourFormat.format(time));
-  return hour >= 11 && hour < 17;
-}
-
-function restaurantNow() {
-  return restaurantClock
-    ? restaurantClock.serverTime + performance.now() - restaurantClock.receivedAt
-    : Date.now();
-}
-
-let breakfastsOpen = acceptsBreakfastAt(restaurantNow());
-
-function breakfastBlocked(lines) {
-  return !acceptsBreakfastAt(restaurantNow()) && lines.some(({ item }) => item.breakfast);
-}
-
-function breakfastHoursMarkup(item) {
-  return item.breakfast
-    ? `<small class="breakfast-hours">Ежедневно <strong>${breakfastHours}</strong></small>`
-    : "";
-}
-
 function cartLines() {
   return Object.entries(cart)
     .map(([id, quantity]) => ({ item: catalogById.get(id), quantity }))
@@ -340,10 +320,6 @@ function quantityControlMarkup(item, compact = false) {
     return '<span class="unavailable-label">Временно недоступно</span>';
   const quantity = cart[item.catalogId] || 0;
   const id = escapeHtml(item.catalogId);
-  const breakfastClosed = item.breakfast && !breakfastsOpen;
-  if (breakfastClosed && (!compact || !quantity)) {
-    return '<span class="unavailable-label">Завтраки доступны для заказа с 11:00 до 17:00</span>';
-  }
   if (!quantity)
     return `
       <button class="add-to-cart ${compact ? "add-to-cart--compact" : ""}" type="button"
@@ -355,7 +331,7 @@ function quantityControlMarkup(item, compact = false) {
     <div class="quantity-control ${compact ? "quantity-control--compact" : ""}" aria-label="Количество ${escapeHtml(item.name)}">
       <button type="button" data-cart-action="decrease" data-item-id="${id}" aria-label="Уменьшить количество">−</button>
       <strong>${quantity}</strong>
-      <button type="button" data-cart-action="increase" data-item-id="${id}" aria-label="Увеличить количество"${breakfastClosed ? " disabled" : ""}>+</button>
+      <button type="button" data-cart-action="increase" data-item-id="${id}" aria-label="Увеличить количество">+</button>
     </div>`;
 }
 
@@ -399,7 +375,6 @@ function itemCard(item) {
       </div>
       <p class="item-desc${item.composition ? " item-desc--full" : ""}">${escapeHtml(item.description || "Состав уточните у администратора.")}</p>
       ${item.meta ? `<div class="item-meta"><span>${escapeHtml(item.meta)}</span></div>` : ""}
-      ${breakfastHoursMarkup(item)}
       <div class="item-purchase">${quantityControlMarkup(item)}</div>
     </div>
   `;
@@ -497,9 +472,6 @@ function renderMenu() {
     title.className = "category-title";
     title.id = category.id;
     title.innerHTML = `<span>${String(items.length).padStart(2, "0")}</span><h3>${escapeHtml(category.label)}</h3>`;
-    if (category.id === "breakfasts") {
-      title.insertAdjacentHTML("beforeend", `<p class="category-description breakfast-category-hours"><strong>☀️ Завтраки с 11:00 до 17:00</strong> · ежедневно по местному времени</p>`);
-    }
     if (category.description) title.insertAdjacentHTML("beforeend", `<p class="category-description">${escapeHtml(category.description)}</p>`);
     const featuredItems =
       category.layout === "text-list"
@@ -537,9 +509,7 @@ function updateCartIndicators() {
   });
   headerCartButton?.classList.toggle("has-items", summary.count > 0);
   floatingCartButton?.classList.toggle("has-items", summary.count > 0);
-  const unavailable = breakfastBlocked(cartLines());
-  if (breakfastCheckoutNotice) breakfastCheckoutNotice.hidden = !unavailable;
-  if (checkoutSubmit) checkoutSubmit.disabled = !summary.count || submitting || unavailable;
+  if (checkoutSubmit) checkoutSubmit.disabled = !summary.count || submitting;
 }
 
 function renderCart() {
@@ -552,7 +522,6 @@ function renderCart() {
           <div class="cart-line-copy">
             <strong>${escapeHtml(item.name)}</strong>
             <small>${escapeHtml(item.meta || "")} ${item.meta ? "·" : ""} ${escapeHtml(formatPrice(item.priceKopecks))}</small>
-            ${breakfastHoursMarkup(item)}
           </div>
           ${quantityControlMarkup(item, true)}
           <b>${escapeHtml(formatPrice(item.priceKopecks * quantity))}</b>
@@ -594,10 +563,6 @@ function renderCart() {
 function changeQuantity(id, delta) {
   const item = catalogById.get(id);
   if (!item?.available) return;
-  if (delta > 0 && item.breakfast && !acceptsBreakfastAt(restaurantNow())) {
-    refreshBreakfastAvailability();
-    return;
-  }
   const next = Math.min(20, Math.max(0, (cart[id] || 0) + delta));
   if (next) cart[id] = next;
   else delete cart[id];
@@ -733,7 +698,6 @@ function renderNewArrivals() {
         <h3><button type="button" data-product-id="${escapeHtml(item.catalogId)}">${escapeHtml(item.name)}</button></h3>
         ${item.meta ? `<span class="new-arrival-meta">${escapeHtml(item.meta)}</span>` : ""}
         <p class="new-arrival-description${item.composition ? " new-arrival-description--full" : ""}">${escapeHtml(item.description || "Новинка меню EDEN.")}</p>
-        ${breakfastHoursMarkup(item)}
         <div class="new-arrival-purchase">
           <strong>${escapeHtml(item.price)}</strong>
           ${item.originalPriceKopecks ? `<s>${escapeHtml(formatPrice(item.originalPriceKopecks))}</s>` : ""}
@@ -778,7 +742,6 @@ function renderProductDetail() {
       <p class="eyebrow">Меню EDEN</p><h2 id="productTitle">${escapeHtml(item.name)}</h2>
       <p${item.composition ? ' class="product-description--full"' : ""}>${escapeHtml(item.description || "Состав уточните у администратора.")}</p>
       <small>${escapeHtml(item.meta || "")}</small>
-      ${breakfastHoursMarkup(item)}
       <div class="product-detail-purchase"><strong>${escapeHtml(item.price)}</strong>${quantityControlMarkup(item)}</div>
       ${item.imageNote ? `<small class="image-note">${escapeHtml(item.imageNote)}</small>` : ''}</div>`;
 }
@@ -1063,10 +1026,6 @@ async function submitOrder(event) {
   event.preventDefault();
   const lines = cartLines();
   if (submitting || !lines.length) return;
-  if (breakfastBlocked(lines)) {
-    refreshBreakfastAvailability();
-    return;
-  }
   if (!customer) {
     cartDialog.close();
     await openAccountDialog("login");
@@ -1171,14 +1130,11 @@ async function syncCatalog() {
     if (!response.ok) return;
     const data = await response.json();
     if (!window.EdenPublicCatalog.merge(menuCategories, data, apiBase)) return;
-    const serverTime = Date.parse(data.restaurantNow);
-    if (Number.isFinite(serverTime)) restaurantClock = { serverTime, receivedAt: performance.now() };
-    breakfastsOpen = acceptsBreakfastAt(restaurantNow());
+    prioritizePhiladelphia();
     catalogById.clear();
     for (const category of menuCategories) {
       for (const item of category.items) {
         if (category.id === "breakfasts" || item.catalogId.startsWith("edenfood-breakfasts-")) {
-          item.breakfast = true;
           item.textOnly = !item.image;
         }
         catalogById.set(item.catalogId, item);
@@ -1203,19 +1159,6 @@ async function syncCatalog() {
   }
 }
 
-function refreshBreakfastAvailability() {
-  const open = acceptsBreakfastAt(restaurantNow());
-  if (open === breakfastsOpen) return;
-  breakfastsOpen = open;
-  if (!open && cartLines().some(({ item }) => item.breakfast)) {
-    showToast("Время заказа завтраков закончилось. Уберите их из корзины, чтобы отправить остальные блюда.");
-  }
-  renderMenu();
-  renderNewArrivals();
-  renderCart();
-  if (productDialog?.open) renderProductDetail();
-}
-
 renderFilters();
 renderCategoryTiles();
 renderMenu();
@@ -1233,16 +1176,10 @@ void syncCatalog();
 
 void refreshCurrentShifts();
 window.setInterval(() => {
-  if (!document.hidden) {
-    void refreshCurrentShifts();
-    refreshBreakfastAvailability();
-  }
+  if (!document.hidden) void refreshCurrentShifts();
 }, 15000);
 document.addEventListener("visibilitychange", () => {
-  if (!document.hidden) {
-    void refreshCurrentShifts();
-    refreshBreakfastAvailability();
-  }
+  if (!document.hidden) void refreshCurrentShifts();
 });
 
 let shiftHoldTimer = 0;
@@ -1464,7 +1401,7 @@ void loadCustomerAccount();
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
     navigator.serviceWorker
-      .register("/sw.js?v=20261212-v2", { updateViaCache: "none" })
+      .register("/sw.js?v=20261212-v3", { updateViaCache: "none" })
       .then((registration) => registration.update())
       .catch(() => {
         /* Ordering remains available online when offline caching is unsupported. */
