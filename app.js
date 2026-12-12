@@ -341,7 +341,7 @@ function quantityControlMarkup(item, compact = false) {
   const id = escapeHtml(item.catalogId);
   const breakfastClosed = item.breakfast && !breakfastsOpen;
   if (breakfastClosed && (!compact || !quantity)) {
-    return '<span class="unavailable-label">Сейчас завтраки недоступны</span>';
+    return '<span class="unavailable-label">Завтраки доступны для заказа с 11:00 до 17:00</span>';
   }
   if (!quantity)
     return `
@@ -497,7 +497,7 @@ function renderMenu() {
     title.id = category.id;
     title.innerHTML = `<span>${String(items.length).padStart(2, "0")}</span><h3>${escapeHtml(category.label)}</h3>`;
     if (category.id === "breakfasts") {
-      title.insertAdjacentHTML("beforeend", `<p class="category-description breakfast-category-hours">Ежедневно <strong>${breakfastHours}</strong></p>`);
+      title.insertAdjacentHTML("beforeend", `<p class="category-description breakfast-category-hours"><strong>☀️ Завтраки с 11:00 до 17:00</strong> · ежедневно по местному времени</p>`);
     }
     if (category.description) title.insertAdjacentHTML("beforeend", `<p class="category-description">${escapeHtml(category.description)}</p>`);
     const featuredItems =
@@ -1206,6 +1206,9 @@ function refreshBreakfastAvailability() {
   const open = acceptsBreakfastAt(restaurantNow());
   if (open === breakfastsOpen) return;
   breakfastsOpen = open;
+  if (!open && cartLines().some(({ item }) => item.breakfast)) {
+    showToast("Время заказа завтраков закончилось. Уберите их из корзины, чтобы отправить остальные блюда.");
+  }
   renderMenu();
   renderNewArrivals();
   renderCart();

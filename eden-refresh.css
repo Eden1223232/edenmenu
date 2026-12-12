@@ -40,6 +40,7 @@ main { overflow: clip; }
 .brand small { align-self: end; margin: 0 0 5px 9px; color: #8e8d90; font-size: 8px; font-weight: 750; letter-spacing: .13em; }
 .site-nav { display: flex; align-items: center; justify-content: center; gap: clamp(10px, 1.7vw, 26px); }
 .site-nav a { display: inline-flex; align-items: center; min-height: 40px; padding: 0; color: #b9b8ba; font-size: 12px; font-weight: 700; transition: color .18s ease; }
+.site-header .site-nav a[data-select-category] { display: inline-flex; }
 .site-nav a:hover, .site-nav .nav-menu { color: #fff; }
 .header-actions { display: flex; align-items: center; gap: 8px; }
 .site-header .header-action { min-height: 42px; padding: 0 14px; border: 1px solid var(--edge-strong); border-radius: 11px; font-size: 11px; font-weight: 800; cursor: pointer; }
@@ -297,7 +298,7 @@ footer a { color: #d7d0ce; }
   .brand { font-size: 20px; }
   .brand img { width: 32px; height: 32px; margin-right: 5px; }
   .brand small { display: none; }
-  .site-nav { order: 3; flex: 1; justify-content: flex-start; gap: 17px; overflow-x: auto; padding: 1px 1px 4px; scrollbar-width: none; }
+  .site-header .site-nav { display: flex; order: 3; flex: 1 1 100%; min-width: 0; justify-content: flex-start; gap: 17px; overflow-x: auto; padding: 1px 1px 4px; scrollbar-width: none; }
   .site-nav::-webkit-scrollbar { display: none; }
   .site-nav a { min-height: 31px; font-size: 10px; white-space: nowrap; }
   .site-header-inner { flex-wrap: wrap; }
