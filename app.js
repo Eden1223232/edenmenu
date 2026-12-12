@@ -217,6 +217,7 @@ const featuredCategoryOrder = [
   "urumaki",
   "sweet-rolls",
   "roll_vtemp",
+  "vegan",
   "breakfasts",
   "desserts",
   "garnishes",
@@ -1463,7 +1464,7 @@ void loadCustomerAccount();
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
     navigator.serviceWorker
-      .register("/sw.js?v=20261211-v1", { updateViaCache: "none" })
+      .register("/sw.js?v=20261212-v2", { updateViaCache: "none" })
       .then((registration) => registration.update())
       .catch(() => {
         /* Ordering remains available online when offline caching is unsupported. */

@@ -17,6 +17,7 @@
       description: "Начните день со вкусного завтрака! Нежные сладкие сырники — отличный выбор для уютного утра или приятного дневного перекуса.",
       items: [],
     },
+    { id: "vegan", label: "Веган", items: [] },
   ];
   for (const category of newCategories) {
     if (catalog.some((existing) => existing.id === category.id)) continue;
@@ -135,6 +136,15 @@
       "isNew": true,
       "showInNewArrivals": true,
       "newArrivalOrder": 9
+    },
+    {
+      "categoryId": "vegan",
+      "catalogId": "edenfood-vegan-vegan-crunch",
+      "name": "Ролл «Веган хруст»",
+      "price": "170 руб",
+      "meta": "8 шт.",
+      "description": "Жареный ролл с водорослями чука, огурцом и авокадо. Сверху соусы спайси и унаги, кунжут и жареный лук.",
+      "image": "assets/rolls/vegan-crunch.webp"
     }
   ];
   for (const { categoryId, ...item } of items) {

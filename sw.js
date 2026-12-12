@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "edenfood-site";
-const SHELL_CACHE = "edenfood-site-shell-20261212-v1";
+const SHELL_CACHE = "edenfood-site-shell-20261212-v2";
 const SHELL_URLS = [
   "/",
   "/index.html",
@@ -11,10 +11,10 @@ const SHELL_URLS = [
   "/menu-data.js?v=20261210-v1",
   "/extra-menu-data.js?v=sushi-trifle-20261127-v1",
   "/street-menu-data.js?v=menu-prices-20261031-v1",
-  "/seasonal-menu-data.js?v=20261212-v1",
+  "/seasonal-menu-data.js?v=20261212-v2",
   "/menu-search.js?v=street-199-search-20261005",
   "/public-catalog.js?v=20261211-v1",
-  "/app.js?v=20261212-v1",
+  "/app.js?v=20261212-v2",
   "/assets/logo-eden.webp",
   "/assets/items/nori-100-gray.png",
   "/assets/snacks/fries.webp",
