@@ -6,6 +6,7 @@ const newArrivalsTrack = document.querySelector("#newArrivalsTrack");
 const newArrivalsDots = document.querySelector("#newArrivalsDots");
 const newArrivalsStatus = document.querySelector("#newArrivalsStatus");
 const filters = document.querySelector("#filters");
+const categorySelect = document.querySelector("#categorySelect");
 const menuSearch = document.querySelector("#menuSearch");
 const cartDialog = document.querySelector("#cartDialog");
 const cartItemsElement = document.querySelector("#cartItems");
@@ -16,14 +17,26 @@ const headerCartButton = document.querySelector("#headerCartButton");
 const floatingCartButton = document.querySelector("#floatingCartButton");
 const checkoutForm = document.querySelector("#checkoutForm");
 const checkoutSubmit = document.querySelector("#checkoutSubmit");
+const checkoutBack = document.querySelector("#checkoutBack");
+const cartCheckout = document.querySelector("#cartCheckout");
+const cartActions = document.querySelector("#cartActions");
+const cartOrderSection = document.querySelector("#cartOrderSection");
+const cartTitle = document.querySelector("#cartTitle");
+const closeCartButton = document.querySelector("#closeCart");
+const cartFeedback = document.querySelector("#cartFeedback");
 const orderStatus = document.querySelector("#orderStatus");
 const accountButton = document.querySelector("#accountButton");
 const accountDialog = document.querySelector("#accountDialog");
+const accountTitle = document.querySelector("#accountTitle");
+const accountHint = document.querySelector("#accountHint");
+const closeAccountButton = document.querySelector("#closeAccount");
 const accountForm = document.querySelector("#accountForm");
 const accountGuest = document.querySelector("#accountGuest");
 const accountSignedIn = document.querySelector("#accountSignedIn");
 const accountNameField = document.querySelector("#accountNameField");
 const accountSubmit = document.querySelector("#accountSubmit");
+const accountPassword = document.querySelector("#accountPassword");
+const accountPasswordToggle = document.querySelector("#accountPasswordToggle");
 const accountStatus = document.querySelector("#accountStatus");
 const accountOrdersStatus = document.querySelector("#accountOrdersStatus");
 const currentOrdersElement = document.querySelector("#customerCurrentOrders");
@@ -281,10 +294,12 @@ let activeCategoryId = menuCategories.some(
   : "all";
 let searchQuery = "";
 let submitting = false;
+let checkoutOpen = false;
 let toastTimer = 0;
 let customer = null;
 let customerOrders = [];
 let accountMode = "login";
+let accountPurpose = "";
 
 function cartLines() {
   return Object.entries(cart)
@@ -430,8 +445,10 @@ function textMenu(category, items) {
 
 function renderMenu() {
   menuGrid.innerHTML = "";
+  const selectedCategoryId = searchQuery ? "all" : activeCategoryId;
+  categorySelect.value = selectedCategoryId;
   filters.querySelectorAll("button").forEach((button) => {
-    const selected = button.dataset.category === (searchQuery ? "all" : activeCategoryId);
+    const selected = button.dataset.category === selectedCategoryId;
     button.classList.toggle("active", selected);
     button.setAttribute("aria-pressed", String(selected));
   });
@@ -457,7 +474,7 @@ function renderMenu() {
     }
     return;
   }
-  searchStatus.textContent = "Ищем во всех разделах. Можно написать «фила», Philadelphia или название с опечаткой.";
+  searchStatus.textContent = "";
   const categories =
     activeCategoryId === "all"
       ? menuCategories
@@ -509,7 +526,12 @@ function updateCartIndicators() {
   });
   headerCartButton?.classList.toggle("has-items", summary.count > 0);
   floatingCartButton?.classList.toggle("has-items", summary.count > 0);
-  if (checkoutSubmit) checkoutSubmit.disabled = !summary.count || submitting;
+  cartActions.hidden = !summary.count;
+  cartCheckout.hidden = checkoutOpen;
+  checkoutSubmit.hidden = !checkoutOpen;
+  checkoutSubmit.disabled = !summary.count || submitting;
+  checkoutBack.disabled = submitting;
+  closeCartButton.disabled = submitting;
 }
 
 function renderCart() {
@@ -557,12 +579,13 @@ function renderCart() {
   cartItemsElement.hidden = !lines.length;
   const summary = cartSummary();
   cartTotalElement.textContent = formatPrice(summary.totalKopecks);
+  if (!lines.length && checkoutOpen) setCartStage(false);
   updateCartIndicators();
 }
 
 function changeQuantity(id, delta) {
   const item = catalogById.get(id);
-  if (!item?.available) return;
+  if (!item?.available || submitting) return;
   const next = Math.min(20, Math.max(0, (cart[id] || 0) + delta));
   if (next) cart[id] = next;
   else delete cart[id];
@@ -571,20 +594,30 @@ function changeQuantity(id, delta) {
   renderNewArrivals();
   renderCart();
   if (productDialog?.open) renderProductDetail();
+  cartFeedback.textContent = next ? `В корзине ${item.name}, ${next} шт.` : `${item.name} убран из корзины.`;
 }
 
 function handleCartAction(event) {
   const button = event.target.closest("button[data-cart-action]");
   if (!button) return;
-  changeQuantity(
-    button.dataset.itemId,
-    button.dataset.cartAction === "increase" ? 1 : -1,
-  );
+  const { itemId, cartAction } = button.dataset;
+  const restoreFocus = event.detail === 0 && document.activeElement === button;
+  changeQuantity(itemId, cartAction === "increase" ? 1 : -1);
+  if (restoreFocus && !button.isConnected) {
+    const selector = `[data-item-id="${CSS.escape(itemId)}"]`;
+    const replacement = event.currentTarget.querySelector(`${selector}[data-cart-action="${cartAction}"]`)
+      || event.currentTarget.querySelector(selector)
+      || (cartDialog.open ? cartTitle : null);
+    replacement?.focus({ preventScroll: true });
+  }
 }
 
 function renderFilters() {
   const all = { id: "all", label: "Все меню" };
   const filterCategories = [all, ...menuCategories];
+  categorySelect.replaceChildren(
+    ...filterCategories.map(({ id, label }) => new Option(label, id)),
+  );
   filters.replaceChildren(
     ...filterCategories.map((category) =>
       makeButton(category, category.id === activeCategoryId),
@@ -753,11 +786,34 @@ function openProduct(id) {
   if (!productDialog.open) productDialog.showModal();
 }
 
-function openCart() {
+function setCartStage(checkout) {
+  checkoutOpen = checkout;
+  cartTitle.textContent = checkout ? "Оформление заказа" : "Корзина";
+  cartOrderSection.hidden = checkout;
+  checkoutForm.hidden = !checkout;
+  cartDialog.querySelector(".cart-panel-body").scrollTop = 0;
+  updateCartIndicators();
+  if (cartDialog.open) cartTitle.focus({ preventScroll: true });
+}
+
+function openCart(checkout = false) {
   updateCheckoutIdentity();
   updateHolidayRaffleVisibility();
+  setCartStage(checkout && Boolean(customer) && cartLines().length > 0);
   renderCart();
   if (!cartDialog.open) cartDialog.showModal();
+  cartTitle.focus({ preventScroll: true });
+}
+
+function beginCheckout(mode = "register") {
+  if (!cartLines().length || submitting) return;
+  if (customer) {
+    setOrderStatus("");
+    setCartStage(true);
+    return;
+  }
+  cartDialog.close();
+  openAccountDialog(mode, "checkout");
 }
 
 function updateDeliveryFields() {
@@ -837,23 +893,40 @@ function updateCheckoutIdentity({ resetName = false } = {}) {
   }
   if (checkoutCustomerPhone) checkoutCustomerPhone.value = customer?.phone || "";
   if (accountButton) {
-    accountButton.textContent = customer ? "Мои заказы" : "Войти / регистрация";
+    accountButton.textContent = customer ? "Мои заказы" : "Войти";
     accountButton.setAttribute("aria-label", customer ? "Открыть мои заказы" : "Войти или зарегистрироваться");
   }
 }
 
 function setAccountMode(mode) {
   accountMode = mode === "register" ? "register" : "login";
-  accountNameField.hidden = accountMode !== "register";
-  const password = accountForm.elements.namedItem("password");
-  password.autocomplete = accountMode === "register" ? "new-password" : "current-password";
-  accountSubmit.textContent = accountMode === "register" ? "Создать аккаунт" : "Войти";
+  const registering = accountMode === "register";
+  accountTitle.textContent = registering ? "Регистрация" : "Вход";
+  accountNameField.hidden = !registering;
+  accountNameField.querySelector("input").required = registering;
+  accountPassword.autocomplete = registering ? "new-password" : "current-password";
+  accountPassword.minLength = registering ? 8 : 1;
+  accountPassword.placeholder = registering ? "От 8 символов" : "";
+  setAccountPasswordVisibility(false);
+  accountSubmit.textContent = registering ? "Создать аккаунт" : "Войти";
+  accountHint.textContent = accountPurpose === "checkout"
+    ? "После входа вы вернётесь к оформлению. Корзина сохранится."
+    : accountPurpose === "review"
+      ? "Войдите или зарегистрируйтесь, чтобы оставить отзыв."
+      : registering ? "Введите имя и телефон, затем придумайте пароль." : "Введите телефон и пароль.";
   document.querySelectorAll("[data-account-mode]").forEach((button) => {
     const active = button.dataset.accountMode === accountMode;
     button.classList.toggle("is-active", active);
-    button.setAttribute("aria-selected", String(active));
+    button.setAttribute("aria-pressed", String(active));
   });
   setAccountStatus("");
+}
+
+function setAccountPasswordVisibility(visible) {
+  accountPassword.type = visible ? "text" : "password";
+  accountPasswordToggle.textContent = visible ? "Скрыть" : "Показать";
+  accountPasswordToggle.setAttribute("aria-label", visible ? "Скрыть пароль" : "Показать пароль");
+  accountPasswordToggle.setAttribute("aria-pressed", String(visible));
 }
 
 function setCustomer(value) {
@@ -864,9 +937,12 @@ function setCustomer(value) {
     document.querySelector("#accountCustomerName").textContent = customer.name;
     document.querySelector("#accountCustomerPhone").textContent = customer.phone;
     accountForm.reset();
+    setAccountPasswordVisibility(false);
   }
+  accountTitle.textContent = customer ? "Мои заказы" : accountMode === "register" ? "Регистрация" : "Вход";
   updateCheckoutIdentity({ resetName: true });
   renderCustomerOrders();
+  window.EdenReviews?.setCustomer(customer);
 }
 
 function orderDate(value) {
@@ -933,22 +1009,29 @@ async function customerApi(path, options = {}, timeoutMs = 12000) {
     credentials: "include",
   }, timeoutMs);
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.error || "Не удалось связаться с EDEN");
+  if (!response.ok) {
+    const error = new Error(data.error || "Не удалось связаться с EDEN");
+    error.status = response.status;
+    throw error;
+  }
   return data;
 }
 
 async function refreshCustomerOrders() {
   if (!customer) return;
+  const customerId = customer.id;
   try {
     const data = await customerApi("/api/customer-orders", { headers: { Accept: "application/json" } });
+    if (customer?.id !== customerId) return;
     customerOrders = data.orders || [];
     renderCustomerOrders();
-    setAccountOrdersStatus("Статусы заказов обновляются автоматически.");
   } catch (error) {
-    if (error instanceof Error && error.message.includes("Войдите")) {
+    if (customer?.id !== customerId) return;
+    if (error.status === 401) {
       customerOrders = [];
       setCustomer(null);
-      setAccountOrdersStatus("Сессия завершилась. Войдите ещё раз.", "is-error");
+      setAccountMode("login");
+      setAccountStatus("Сессия завершилась. Войдите ещё раз.", "is-error");
       return;
     }
     setAccountOrdersStatus(error instanceof Error ? error.message : "Не удалось обновить заказы", "is-error");
@@ -958,31 +1041,36 @@ async function refreshCustomerOrders() {
 async function loadCustomerAccount() {
   try {
     const data = await customerApi("/api/customer-auth/me", { headers: { Accept: "application/json" } });
+    if (customer || accountSubmit.disabled) return;
     setCustomer(data.customer);
     if (data.customer) void refreshCustomerOrders();
   } catch {
-    setCustomer(null);
+    if (!customer && !accountSubmit.disabled) setCustomer(null);
   }
 }
 
-async function openAccountDialog(mode) {
-  if (!customer && mode) setAccountMode(mode);
+function openAccountDialog(mode = "login", purpose = "") {
+  accountPurpose = purpose;
+  if (!customer) setAccountMode(mode);
   if (!accountDialog.open) accountDialog.showModal();
   if (customer) void refreshCustomerOrders();
 }
 
 async function submitCustomerAuth(event) {
   event.preventDefault();
+  if (accountSubmit.disabled) return;
+  const mode = accountMode;
   const form = new FormData(accountForm);
   const payload = {
     phone: String(form.get("phone") || "").trim(),
     password: String(form.get("password") || ""),
   };
-  if (accountMode === "register") payload.name = String(form.get("name") || "").trim();
+  if (mode === "register") payload.name = String(form.get("name") || "").trim();
   accountSubmit.disabled = true;
-  setAccountStatus(accountMode === "register" ? "Создаём аккаунт…" : "Входим…");
+  closeAccountButton.disabled = true;
+  setAccountStatus(mode === "register" ? "Создаём аккаунт…" : "Входим…");
   try {
-    const data = await customerApi(`/api/customer-auth/${accountMode}`, {
+    const data = await customerApi(`/api/customer-auth/${mode}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
@@ -991,11 +1079,22 @@ async function submitCustomerAuth(event) {
     setCustomer(data.customer);
     setAccountOrdersStatus("Аккаунт открыт. Здесь будут видны этапы заказа.");
     setAccountTab("current");
+    const purpose = accountPurpose;
+    accountPurpose = "";
+    if (purpose) accountDialog.close();
+    if (purpose === "checkout") openCart(true);
+    if (purpose === "review") window.EdenReviews?.openEditor();
     void refreshCustomerOrders();
   } catch (error) {
+    if (mode === "register" && error.status === 409) {
+      setAccountMode("login");
+      accountPassword.value = "";
+      accountPassword.focus();
+    }
     setAccountStatus(error instanceof Error ? error.message : "Не удалось войти", "is-error");
   } finally {
     accountSubmit.disabled = false;
+    closeAccountButton.disabled = false;
   }
 }
 
@@ -1027,9 +1126,7 @@ async function submitOrder(event) {
   const lines = cartLines();
   if (submitting || !lines.length) return;
   if (!customer) {
-    cartDialog.close();
-    await openAccountDialog("login");
-    setAccountStatus("Чтобы оформить заказ и видеть его статус, войдите или зарегистрируйтесь.");
+    beginCheckout("login");
     return;
   }
   const form = new FormData(checkoutForm);
@@ -1060,7 +1157,8 @@ async function submitOrder(event) {
     clientRequestId: requestIdForPayload(basePayload),
   };
   submitting = true;
-  checkoutSubmit.disabled = true;
+  updateCartIndicators();
+  checkoutSubmit.textContent = "Отправляем…";
   setOrderStatus("Отправляем заказ официанту…", "is-loading");
   try {
     const response = await fetchWithTimeout(
@@ -1074,8 +1172,11 @@ async function submitOrder(event) {
       20000,
     );
     const result = await response.json().catch(() => ({}));
-    if (!response.ok)
-      throw new Error(result.error || "Не удалось отправить заказ");
+    if (!response.ok) {
+      const error = new Error(result.error || "Не удалось отправить заказ");
+      error.status = response.status;
+      throw error;
+    }
     cart = {};
     persistCart();
     try {
@@ -1109,13 +1210,14 @@ async function submitOrder(event) {
           ? error.message
           : "Не удалось отправить заказ. Попробуйте ещё раз.";
     setOrderStatus(message, "is-error");
-    if (message.includes("Войдите в аккаунт")) {
-      cartDialog.close();
-      await openAccountDialog("login");
-      setAccountStatus("Войдите в аккаунт, чтобы отправить заказ.");
+    if (error?.status === 401) {
+      setCustomer(null);
+      submitting = false;
+      beginCheckout("login");
     }
   } finally {
     submitting = false;
+    checkoutSubmit.textContent = "Отправить заказ";
     updateCartIndicators();
   }
 }
@@ -1360,29 +1462,50 @@ document.querySelector("#clearMenuSearch").addEventListener("click", () => {
   renderMenu();
   menuSearch.focus();
 });
+categorySelect.addEventListener("change", () => activateCategory(categorySelect.value, false));
 document.querySelector("#categoriesPrevious")?.addEventListener("click", () =>
   filters.scrollBy({ left: -Math.max(260, filters.clientWidth * 0.7), behavior: "smooth" }),
 );
 document.querySelector("#categoriesNext")?.addEventListener("click", () =>
   filters.scrollBy({ left: Math.max(260, filters.clientWidth * 0.7), behavior: "smooth" }),
 );
-headerCartButton?.addEventListener("click", openCart);
-floatingCartButton?.addEventListener("click", openCart);
-document.querySelector("#closeCart")?.addEventListener("click", () => cartDialog.close());
+headerCartButton?.addEventListener("click", () => openCart());
+floatingCartButton?.addEventListener("click", () => openCart());
+cartCheckout.addEventListener("click", () => beginCheckout());
+checkoutBack.addEventListener("click", () => setCartStage(false));
+closeCartButton.addEventListener("click", () => cartDialog.close());
+document.querySelector("#cartMenu").addEventListener("click", () => cartDialog.close());
 cartDialog.addEventListener("click", (event) => {
-  if (event.target === cartDialog) cartDialog.close();
+  if (event.target === cartDialog && !submitting) cartDialog.close();
+});
+cartDialog.addEventListener("cancel", (event) => {
+  if (submitting) event.preventDefault();
 });
 checkoutForm.addEventListener("change", (event) => {
   if (event.target.matches('input[name="serviceType"]')) updateDeliveryFields();
 });
 checkoutForm.addEventListener("submit", submitOrder);
-accountButton?.addEventListener("click", () => void openAccountDialog());
-document.querySelector("#closeAccount")?.addEventListener("click", () => accountDialog.close());
+accountButton?.addEventListener("click", () => openAccountDialog());
+closeAccountButton.addEventListener("click", () => accountDialog.close());
 accountDialog?.addEventListener("click", (event) => {
-  if (event.target === accountDialog) accountDialog.close();
+  if (event.target === accountDialog && !accountSubmit.disabled) accountDialog.close();
 });
+accountDialog.addEventListener("cancel", (event) => {
+  if (accountSubmit.disabled) event.preventDefault();
+});
+accountDialog.addEventListener("close", () => {
+  const purpose = accountPurpose;
+  accountPurpose = "";
+  setAccountPasswordVisibility(false);
+  if (purpose === "checkout") openCart();
+});
+accountPasswordToggle.addEventListener("click", () =>
+  setAccountPasswordVisibility(accountPassword.type === "password"),
+);
 document.querySelectorAll("[data-account-mode]").forEach((button) => {
-  button.addEventListener("click", () => setAccountMode(button.dataset.accountMode));
+  button.addEventListener("click", () => {
+    if (!accountSubmit.disabled) setAccountMode(button.dataset.accountMode);
+  });
 });
 accountForm?.addEventListener("submit", submitCustomerAuth);
 document.querySelector("#accountLogout")?.addEventListener("click", logoutCustomer);
@@ -1396,12 +1519,20 @@ document.addEventListener("visibilitychange", () => {
 window.setInterval(() => {
   if (!document.hidden && customer) void refreshCustomerOrders();
 }, 15000);
+window.EdenReviews?.init({
+  apiBase,
+  fetchWithTimeout,
+  openAccount: ({ expired } = {}) => {
+    if (expired) setCustomer(null);
+    openAccountDialog(expired ? "login" : "register", "review");
+  },
+});
 void loadCustomerAccount();
 
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
     navigator.serviceWorker
-      .register("/sw.js?v=20261212-v3", { updateViaCache: "none" })
+      .register("/sw.js?v=20261213-v1", { updateViaCache: "none" })
       .then((registration) => registration.update())
       .catch(() => {
         /* Ordering remains available online when offline caching is unsupported. */

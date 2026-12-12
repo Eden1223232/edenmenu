@@ -13,8 +13,9 @@
     <link rel="stylesheet" href="styles.css?v=raffle-closed-20261110" />
     <link rel="stylesheet" href="storefront.css?v=shift-photo-20261118" />
     <link rel="stylesheet" href="menu-search.css?v=street-199-search-20261005" />
-    <link rel="stylesheet" href="eden-refresh.css?v=20261212-v3" />
+    <link rel="stylesheet" href="eden-refresh.css?v=20261213-v1" />
     <link rel="stylesheet" href="holiday-raffle.css?v=20261202-v1" />
+    <link rel="stylesheet" href="reviews.css?v=20261213-v1" />
   </head>
   <body>
     <div class="snowfall" aria-hidden="true"></div>
@@ -27,12 +28,8 @@
         </a>
         <nav class="site-nav" aria-label="Главная навигация">
           <a class="nav-menu" href="#menu">Меню</a>
-          <a href="#menu/urumaki" data-select-category="urumaki">Топ продаж</a>
-          <a href="#categories">Разделы</a>
-          <a href="#menu" data-select-category="sweet-rolls">Сладкие роллы</a>
-          <a href="#menu" data-select-category="vegan">Веган</a>
-          <a href="#menu" data-select-category="breakfasts">Завтраки</a>
           <a href="#newArrivals">Новинки</a>
+          <a href="#reviews">Отзывы</a>
           <a href="#contacts">Контакты</a>
         </nav>
         <div class="header-actions">
@@ -52,23 +49,39 @@
     <main id="top">
       <section class="menu-hero" aria-labelledby="hero-title">
         <div class="menu-hero-copy">
-          <p class="eyebrow">ЕДЕН · РОЛЛЫ · СЕТЫ · ДУБОССАРЫ</p>
-          <h1 id="hero-title">Вкус,<br /><span>который</span><br />собирает.</h1>
-          <p>Выбирай любимое, пробуй новое и собирай свой вечер. Заказы на месте, самовывоз и доставка — в одном меню.</p>
+          <h1 id="hero-title">Суши и роллы <span>в Дубоссарах</span></h1>
+          <p>Заказывайте в зал, навынос или с доставкой.</p>
           <div class="hero-actions">
-            <a class="primary-action" href="#menu">Смотреть меню <span aria-hidden="true">↗</span></a>
-            <a class="hero-secondary-action" href="#newArrivals">Наши новинки <span aria-hidden="true">↓</span></a>
-          </div>
-          <div class="hero-benefits" aria-label="Варианты заказа">
-            <span>В зале</span><i></i><span>Самовывоз</span><i></i><span>Доставка</span>
+            <a class="primary-action" href="#menu">Выбрать блюда</a>
+            <a class="hero-secondary-action" href="#newArrivals">Посмотреть новинки</a>
           </div>
         </div>
-        <div class="hero-visual">
-          <span class="hero-visual-index">01 <i>/ EDEN MENU</i></span>
-          <img class="menu-hero-photo" src="assets/sets/mognu.png" alt="Сет МОГНУ — роллы на сером фоне" width="1600" height="1600" fetchpriority="high" />
-          <a class="hero-street-link" href="#menu" data-select-category="street_rolls"><span>Фирменный формат</span><strong>Стрит-роллы в тубусе <b aria-hidden="true">↗</b></strong></a>
-          <span class="hero-visual-stamp" aria-hidden="true">СВЕЖО<br />КАЖДЫЙ<br />ДЕНЬ</span>
+      </section>
+
+      <section class="menu-shell" id="menu" aria-labelledby="menuTitle">
+        <div class="section-heading"><h2 id="menuTitle">Меню</h2><a class="menu-categories-link" href="#categories">Все разделы</a></div>
+        <div class="menu-navigation">
+          <div class="menu-tools">
+            <label class="search-field">
+              <span>Найти в меню</span>
+              <input id="menuSearch" type="search" placeholder="Филадельфия, лосось, сет…" autocomplete="off" aria-describedby="menuSearchStatus" />
+            </label>
+            <button id="clearMenuSearch" class="clear-menu-search" type="button" hidden>Сбросить ×</button>
+          </div>
+          <p id="menuSearchStatus" class="menu-search-status" role="status" aria-live="polite"></p>
+          <div class="category-rail-heading">
+            <label class="category-picker">
+              <span>Раздел меню</span>
+              <select id="categorySelect"></select>
+            </label>
+            <div class="category-arrows" aria-label="Прокрутка разделов">
+              <button id="categoriesPrevious" type="button" aria-label="Предыдущие разделы">←</button>
+              <button id="categoriesNext" type="button" aria-label="Следующие разделы">→</button>
+            </div>
+          </div>
+          <div class="filters" id="filters" aria-label="Фильтр категорий"></div>
         </div>
+        <div class="menu-grid" id="menuGrid"></div>
       </section>
 
       <section class="new-arrivals" id="newArrivals" aria-labelledby="newArrivalsTitle" hidden>
@@ -106,37 +119,17 @@
       </section>
 
       <section class="category-showcase" id="categories" aria-labelledby="categories-title">
-        <div class="showcase-heading"><div><p class="eyebrow">МЕНЮ EDEN</p><h2 id="categories-title">Выбирай по настроению</h2></div><a href="#menu" data-select-category="all">Все позиции <span aria-hidden="true">↗</span></a></div>
+        <div class="showcase-heading"><div><h2 id="categories-title">Разделы меню</h2></div><a href="#menu" data-select-category="all">Все позиции <span aria-hidden="true">↗</span></a></div>
         <div class="category-tiles" id="categoryTiles"></div>
         <button class="more-categories" id="moreCategories" type="button" aria-expanded="false" aria-controls="categoryTiles">Все разделы меню <span aria-hidden="true">＋</span></button>
       </section>
 
-      <section class="how-order" aria-labelledby="how-order-title">
-        <div><p class="eyebrow">ПРОСТО И УДОБНО</p><h2 id="how-order-title">Три шага до любимого</h2><p>После отправки официант подтвердит заказ и сообщит, если нужно уточнить детали.</p></div>
-        <div class="order-steps"><div class="order-step"><b>01</b><span>Выбери блюда и добавь их в корзину</span></div><div class="order-step"><b>02</b><span>Укажи контакты и как получить заказ</span></div><div class="order-step"><b>03</b><span>Отправь — мы подтвердим заказ</span></div></div>
-      </section>
-
-      <section class="menu-shell" id="menu" aria-labelledby="menuTitle">
-        <div class="section-heading"><div><p class="eyebrow">ПРИГОТОВЛЕНО ДЛЯ ТЕБЯ</p><h2 id="menuTitle">Всё меню</h2></div><p>Найди блюдо по названию или ингредиенту. Нажми на фото, чтобы посмотреть состав.</p></div>
-        <div class="menu-navigation">
-          <div class="menu-tools">
-            <label class="search-field">
-              <span>Найти в меню</span>
-              <input id="menuSearch" type="search" placeholder="Филадельфия, лосось, сет…" autocomplete="off" aria-describedby="menuSearchStatus" />
-            </label>
-            <button id="clearMenuSearch" class="clear-menu-search" type="button" hidden>Сбросить ×</button>
-          </div>
-          <p id="menuSearchStatus" class="menu-search-status" role="status" aria-live="polite"></p>
-          <div class="category-rail-heading">
-            <div><strong>Раздел меню</strong><small>Листайте, чтобы увидеть всё</small></div>
-            <div class="category-arrows" aria-label="Прокрутка разделов">
-              <button id="categoriesPrevious" type="button" aria-label="Предыдущие разделы">←</button>
-              <button id="categoriesNext" type="button" aria-label="Следующие разделы">→</button>
-            </div>
-          </div>
-          <div class="filters" id="filters" aria-label="Фильтр категорий"></div>
+      <section class="reviews-section" id="reviews" aria-labelledby="reviewsTitle">
+        <div class="reviews-heading">
+          <h2 id="reviewsTitle">Отзывы</h2>
+          <button class="reviews-button reviews-primary" id="reviewWrite" type="button">Оставить отзыв</button>
         </div>
-        <div class="menu-grid" id="menuGrid"></div>
+        <div id="reviewsContent"></div>
       </section>
 
       <section class="contact-strip" id="contacts" aria-label="Контакты EDEN">
@@ -174,18 +167,17 @@
       <section class="account-panel">
         <header class="account-header">
           <div>
-            <p>Личный кабинет EDEN</p>
-            <h2 id="accountTitle">Мои заказы</h2>
+            <h2 id="accountTitle">Вход</h2>
           </div>
           <button class="dialog-close" id="closeAccount" type="button" aria-label="Закрыть личный кабинет">×</button>
         </header>
         <div class="account-body">
           <section id="accountGuest">
-            <div class="account-mode-switch" role="tablist" aria-label="Вход или регистрация">
-              <button type="button" class="is-active" data-account-mode="login" role="tab" aria-selected="true">Войти</button>
-              <button type="button" data-account-mode="register" role="tab" aria-selected="false">Регистрация</button>
+            <div class="account-mode-switch" role="group" aria-label="Вход или регистрация">
+              <button type="button" class="is-active" data-account-mode="login" aria-pressed="true">Уже есть аккаунт</button>
+              <button type="button" data-account-mode="register" aria-pressed="false">Новый аккаунт</button>
             </div>
-            <p class="account-hint">Телефон и пароль сохранят ваши заказы в одном аккаунте.</p>
+            <p class="account-hint" id="accountHint">Войдите по номеру телефона и паролю.</p>
             <form id="accountForm" class="account-form">
               <label id="accountNameField" hidden>
                 <span>Имя</span>
@@ -193,12 +185,15 @@
               </label>
               <label>
                 <span>Номер телефона</span>
-                <input name="phone" type="tel" maxlength="40" autocomplete="tel" inputmode="tel" required placeholder="+373 68 299 125" />
+                <input name="phone" type="tel" maxlength="40" autocomplete="username" inputmode="tel" required placeholder="+373 или местный номер" />
               </label>
-              <label>
-                <span>Пароль</span>
-                <input name="password" type="password" minlength="8" maxlength="128" autocomplete="current-password" required placeholder="Не менее 8 символов" />
-              </label>
+              <div class="account-password">
+                <label for="accountPassword">Пароль</label>
+                <div>
+                  <input id="accountPassword" name="password" type="password" maxlength="128" autocomplete="current-password" required />
+                  <button id="accountPasswordToggle" type="button" aria-pressed="false" aria-label="Показать пароль">Показать</button>
+                </div>
+              </div>
               <p class="account-status" id="accountStatus" role="status" aria-live="polite"></p>
               <button class="checkout-submit" id="accountSubmit" type="submit">Войти</button>
             </form>
@@ -225,57 +220,48 @@
       <div class="cart-panel">
         <header class="cart-panel-header">
           <div>
-            <p>Ваш заказ</p>
-            <h2 id="cartTitle">Корзина</h2>
+            <h2 id="cartTitle" tabindex="-1">Корзина</h2>
           </div>
           <button class="dialog-close" id="closeCart" type="button" aria-label="Закрыть корзину">×</button>
         </header>
 
         <div class="cart-panel-body">
-          <section class="cart-order-section" aria-label="Выбранные товары">
+          <section class="cart-order-section" id="cartOrderSection" aria-label="Выбранные товары">
             <div class="cart-items" id="cartItems"></div>
             <div class="cart-empty" id="cartEmpty">
-              <span aria-hidden="true">＋</span>
               <strong>Корзина пока пуста</strong>
-              <p>Закройте это окно и нажмите «+» у нужных блюд.</p>
-            </div>
-            <div class="cart-total-row">
-              <span>Сумма заказа</span>
-              <strong id="cartTotal">0 руб</strong>
+              <a class="primary-action" id="cartMenu" href="#menu">Перейти к меню</a>
             </div>
           </section>
 
-          <form class="checkout-form" id="checkoutForm">
+          <form class="checkout-form" id="checkoutForm" hidden>
+            <button class="checkout-back" id="checkoutBack" type="button">Назад в корзину</button>
             <fieldset class="service-fieldset">
               <legend>Как получить заказ</legend>
               <div class="service-options">
                 <label>
                   <input type="radio" name="serviceType" value="DINE_IN" checked />
-                  <span><b>На месте</b><small>Поесть в EDEN</small></span>
+                  <span><b>В зале</b></span>
                 </label>
                 <label>
                   <input type="radio" name="serviceType" value="TAKEAWAY" />
-                  <span><b>Самовывоз</b><small>Забрать самостоятельно</small></span>
+                  <span><b>Самовывоз</b></span>
                 </label>
                 <label>
                   <input type="radio" name="serviceType" value="DELIVERY" />
-                  <span><b>Доставка</b><small>Привезём по адресу</small></span>
+                  <span><b>Доставка</b></span>
                 </label>
               </div>
             </fieldset>
 
             <div class="checkout-grid">
               <label>
-                <span>Имя или ФИО</span>
+                <span>Имя для заказа</span>
                 <input name="customerName" id="checkoutCustomerName" type="text" maxlength="80" autocomplete="name" readonly required placeholder="Войдите в аккаунт" />
               </label>
               <label>
                 <span>Номер телефона</span>
                 <input name="customerPhone" id="checkoutCustomerPhone" type="tel" maxlength="40" autocomplete="tel" readonly required placeholder="Войдите в аккаунт" />
-              </label>
-              <label>
-                <span>Количество персон (палочек) — необязательно</span>
-                <input name="guestCount" type="number" min="1" max="50" step="1" inputmode="numeric" placeholder="Можно оставить пустым" />
               </label>
             </div>
             <p class="holiday-raffle-hint" data-holiday-raffle="checkout" hidden>В новогоднем розыгрыше за каждые полные 800 ₽ в одном заказе резервируется отдельный номер. Билеты участвуют после оплаты до 31 января 2027 года включительно.</p>
@@ -302,21 +288,27 @@
               </div>
             </div>
 
-            <label class="checkout-note">
-              <span>Примечание</span>
-              <textarea name="customerNote" maxlength="500" rows="3" placeholder="Пожелания к заказу, как найти вход или другая важная информация"></textarea>
-            </label>
+            <details class="checkout-extras">
+              <summary>Приборы и пожелания к заказу</summary>
+              <label><span>Количество персон</span><input name="guestCount" type="number" min="1" max="50" step="1" inputmode="numeric" placeholder="Необязательно" /></label>
+              <label class="checkout-note"><span>Комментарий</span><textarea name="customerNote" maxlength="500" rows="2" placeholder="Например, как найти вход"></textarea></label>
+            </details>
             <p class="order-status" id="orderStatus" role="status" aria-live="polite"></p>
-            <button class="checkout-submit" id="checkoutSubmit" type="submit">
-              Отправить заказ официанту
-            </button>
-            <small class="checkout-help">После отправки официант подтвердит заказ: еда уйдёт на кухню, а напитки — в бар.</small>
           </form>
+        </div>
+        <div class="cart-actions" id="cartActions" hidden>
+          <div class="cart-total-row">
+            <span>Стоимость блюд</span>
+            <strong id="cartTotal">0 руб</strong>
+          </div>
+          <button class="checkout-submit" id="cartCheckout" type="button">К оформлению</button>
+          <button class="checkout-submit" id="checkoutSubmit" type="submit" form="checkoutForm" hidden>Отправить заказ</button>
         </div>
       </div>
     </dialog>
 
     <div class="order-toast" id="orderToast" role="status" aria-live="polite" hidden></div>
+    <span class="screen-reader-status" id="cartFeedback" role="status" aria-live="polite"></span>
 
     <dialog class="product-dialog" id="productDialog" aria-labelledby="productTitle">
       <button class="product-close" id="closeProduct" type="button" aria-label="Закрыть карточку блюда">×</button>
@@ -328,6 +320,7 @@
     <script src="seasonal-menu-data.js?v=20261212-v3"></script>
     <script src="menu-search.js?v=street-199-search-20261005"></script>
     <script src="public-catalog.js?v=20261211-v1"></script>
-    <script src="app.js?v=20261212-v3"></script>
+    <script src="reviews.js?v=20261213-v1"></script>
+    <script src="app.js?v=20261213-v1"></script>
   </body>
 </html>

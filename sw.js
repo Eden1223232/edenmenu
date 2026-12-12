@@ -1,20 +1,22 @@
 const CACHE_PREFIX = "edenfood-site";
-const SHELL_CACHE = "edenfood-site-shell-20261212-v3";
+const SHELL_CACHE = "edenfood-site-shell-20261213-v1";
 const SHELL_URLS = [
   "/",
   "/index.html",
   "/styles.css?v=raffle-closed-20261110",
   "/storefront.css?v=shift-photo-20261118",
   "/menu-search.css?v=street-199-search-20261005",
-  "/eden-refresh.css?v=20261212-v3",
+  "/eden-refresh.css?v=20261213-v1",
   "/holiday-raffle.css?v=20261202-v1",
+  "/reviews.css?v=20261213-v1",
   "/menu-data.js?v=20261210-v1",
   "/extra-menu-data.js?v=sushi-trifle-20261127-v1",
   "/street-menu-data.js?v=menu-prices-20261031-v1",
   "/seasonal-menu-data.js?v=20261212-v3",
   "/menu-search.js?v=street-199-search-20261005",
   "/public-catalog.js?v=20261211-v1",
-  "/app.js?v=20261212-v3",
+  "/reviews.js?v=20261213-v1",
+  "/app.js?v=20261213-v1",
   "/assets/logo-eden.webp",
   "/assets/items/nori-100-gray.png",
   "/assets/snacks/fries.webp",
