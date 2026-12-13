@@ -14,19 +14,23 @@
 
   function reviewCard(review, apiOrigin) {
     const card = element("article", "review-card");
+    card.dataset.reviewId = review.id;
     const heading = element("div", "review-card-heading");
-    const author = element("h3", "", review.name);
-    heading.append(author);
+    const avatar = element("span", "review-avatar", Array.from(review.name.trim())[0]?.toLocaleUpperCase("ru") || "Е");
+    avatar.setAttribute("aria-hidden", "true");
+    const author = element("div", "review-author");
+    author.append(element("h3", "", review.name));
     const date = new Date(review.createdAt);
     if (Number.isFinite(date.getTime())) {
       const timestamp = element("time", "", dateFormat.format(date));
       timestamp.dateTime = date.toISOString();
-      heading.append(timestamp);
+      author.append(timestamp);
     }
     const score = element("p", "review-score", "★".repeat(review.rating) + "☆".repeat(5 - review.rating));
     score.setAttribute("role", "img");
     score.setAttribute("aria-label", `Оценка ${review.rating} из 5`);
-    card.append(heading, score, element("p", "review-text", review.text));
+    heading.append(avatar, author, score);
+    card.append(heading);
     if (typeof review.photoUrl === "string") {
       try {
         const url = new URL(review.photoUrl, apiOrigin);
@@ -39,18 +43,21 @@
           const image = element("img");
           image.src = url.href;
           image.alt = `Фото из отзыва ${review.name}`;
-          image.width = 240;
-          image.height = 180;
+          image.width = 420;
+          image.height = 420;
           image.loading = "lazy";
           image.decoding = "async";
           image.addEventListener("error", () => link.remove(), { once: true });
-          link.append(image);
+          const expand = element("span", "review-photo-expand", "⤢");
+          expand.setAttribute("aria-hidden", "true");
+          link.append(image, expand);
           card.append(link);
         }
       } catch {
         // A malformed optional photo does not prevent reading the review.
       }
     }
+    card.append(element("p", "review-text", review.text));
     return card;
   }
 
@@ -122,7 +129,7 @@
             </label>
             <p id="reviewPhotoStatus" class="reviews-message" role="status" hidden></p>
             <div class="review-photo-preview" id="reviewPhotoPreview" hidden>
-              <img alt="Выбранная фотография" width="128" height="96" />
+              <img alt="Выбранная фотография" width="128" height="128" />
               <button class="reviews-button reviews-secondary" id="reviewPhotoRemove" type="button">Убрать фото</button>
             </div>
             <small class="review-form-hint">Отзыв увидят другие посетители. Можно оставить один отзыв каждые 24 часа.</small>
@@ -132,8 +139,20 @@
       </div>
       <p class="reviews-message" id="reviewsStatus" role="status" hidden></p>
       <p class="reviews-list-status" id="reviewsListStatus" role="status" aria-live="polite">Загружаем отзывы…</p>
-      <div class="reviews-list" id="reviewsList"></div>
-      <button class="reviews-button reviews-secondary reviews-more" id="reviewMore" type="button" hidden>Ещё отзывы</button>
+      <div class="reviews-list" id="reviewsList" role="region" aria-label="Лента отзывов" tabindex="0" hidden></div>
+      <div class="reviews-controls">
+        <div class="reviews-navigation" aria-label="Листать отзывы" hidden>
+          <button class="reviews-button reviews-secondary" id="reviewPrevious" type="button" aria-label="Предыдущий отзыв" aria-controls="reviewsList">←</button>
+          <button class="reviews-button reviews-secondary" id="reviewNext" type="button" aria-label="Следующий отзыв" aria-controls="reviewsList">→</button>
+        </div>
+        <button class="reviews-button reviews-secondary reviews-more" id="reviewMore" type="button" hidden>Ещё отзывы</button>
+      </div>
+      <dialog class="review-photo-dialog" aria-label="Фото из отзыва">
+        <div class="review-photo-frame">
+          <img alt="" />
+          <button class="reviews-button reviews-secondary" type="button" aria-label="Закрыть фото">×</button>
+        </div>
+      </dialog>
     `;
     const editor = content.querySelector("#reviewsEditor");
     const form = content.querySelector("#reviewsForm");
@@ -148,13 +167,19 @@
     const textarea = content.querySelector("#reviewText");
     const submit = content.querySelector("#reviewSubmit");
     const list = content.querySelector("#reviewsList");
+    const navigation = content.querySelector(".reviews-navigation");
+    const previous = content.querySelector("#reviewPrevious");
+    const next = content.querySelector("#reviewNext");
     const more = content.querySelector("#reviewMore");
+    const photoDialog = content.querySelector(".review-photo-dialog");
+    const fullPhoto = photoDialog.querySelector("img");
     let customerId = null;
     let expiredDraftFor = null;
     let editorRequested = false;
     let nextAllowedAt = 0;
     let cooldownTimer;
     let cursor = null;
+    let loadedPages = 0;
     let loadRevision = 0;
     let listReady = false;
     let listError = "";
@@ -204,8 +229,36 @@
         Boolean(listError),
       );
       list.setAttribute("aria-busy", String(loading));
-      more.hidden = loading || (!cursor && !listError);
-      more.textContent = listError ? "Повторить загрузку" : "Ещё отзывы";
+      list.hidden = !reviews.size;
+      more.hidden = !cursor && !listError;
+      more.disabled = loading;
+      more.textContent = loading ? "Загружаем…" : listError ? "Повторить загрузку" : "Ещё отзывы";
+      updateCarousel();
+    }
+
+    function updateCarousel() {
+      const end = Math.max(0, list.scrollWidth - list.clientWidth);
+      navigation.hidden = list.hidden || end < 2;
+      previous.disabled = list.scrollLeft < 2;
+      next.disabled = list.scrollLeft > end - 2;
+    }
+
+    function scrollToCard(card, smooth = false) {
+      if (!card) return;
+      const start = list.firstElementChild.offsetLeft;
+      const animated = smooth && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      list.scrollTo({ left: card.offsetLeft - start, behavior: animated ? "smooth" : "auto" });
+    }
+
+    function stepCarousel(direction) {
+      if (navigation.hidden) return;
+      const cards = Array.from(list.children);
+      const firstPosition = cards[0].offsetLeft;
+      const currentPosition = list.scrollLeft;
+      const target = direction > 0
+        ? cards.find((card) => card.offsetLeft - firstPosition > currentPosition + 2)
+        : cards.findLast((card) => card.offsetLeft - firstPosition < currentPosition - 2);
+      scrollToCard(target, true);
     }
 
     function validReview(review) {
@@ -214,8 +267,12 @@
         review.rating >= 1 && review.rating <= 5;
     }
 
-    async function loadReviews(append = false) {
+    async function loadReviews(append = false, preservePosition = false) {
       if (append && (loading || !cursor)) return;
+      const start = list.firstElementChild?.offsetLeft;
+      const current = preservePosition && Array.from(list.children).findLast(
+        (card) => card.offsetLeft - start <= list.scrollLeft + 2,
+      )?.dataset.reviewId;
       const revision = ++loadRevision;
       const url = new URL(endpoint);
       if (append) url.searchParams.set("cursor", cursor);
@@ -232,14 +289,21 @@
           reviews.clear();
           list.replaceChildren();
         }
+        let destination;
         for (const review of data.reviews) {
           if (!validReview(review) || reviews.has(review.id)) continue;
           reviews.set(review.id, review);
-          list.append(reviewCard(review, endpoint.origin));
+          const card = reviewCard(review, endpoint.origin);
+          if ((append && !destination) || review.id === current) destination = card;
+          list.append(card);
         }
         cursor = typeof data.nextCursor === "string" ? data.nextCursor : null;
+        loadedPages = append ? loadedPages + 1 : 1;
         if (customerId) updateCooldown(data.nextAllowedAt);
         listReady = true;
+        list.hidden = !reviews.size;
+        if (!append) scrollToCard(destination || list.firstElementChild);
+        else scrollToCard(destination, true);
       } catch {
         if (revision === loadRevision) listError = "Отзывы пока не загрузились. Попробуйте ещё раз.";
       } finally {
@@ -249,6 +313,31 @@
         }
       }
     }
+
+    list.addEventListener("scroll", updateCarousel, { passive: true });
+    previous.addEventListener("click", () => stepCarousel(-1));
+    next.addEventListener("click", () => stepCarousel(1));
+    list.addEventListener("keydown", (event) => {
+      if (event.target !== list || navigation.hidden || !["ArrowLeft", "ArrowRight"].includes(event.key)) return;
+      event.preventDefault();
+      stepCarousel(event.key === "ArrowLeft" ? -1 : 1);
+    });
+    if (typeof ResizeObserver === "function") new ResizeObserver(updateCarousel).observe(list);
+    else window.addEventListener("resize", updateCarousel);
+
+    list.addEventListener("click", (event) => {
+      const link = event.target.closest(".review-photo");
+      if (!link || typeof photoDialog.showModal !== "function" || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      fullPhoto.src = link.href;
+      fullPhoto.alt = link.querySelector("img").alt;
+      photoDialog.showModal();
+    });
+    photoDialog.querySelector("button").addEventListener("click", () => photoDialog.close());
+    photoDialog.addEventListener("click", (event) => {
+      if (event.target === photoDialog) photoDialog.close();
+    });
+    photoDialog.addEventListener("close", () => fullPhoto.removeAttribute("src"));
 
     function removePhoto() {
       photoRevision += 1;
@@ -347,6 +436,19 @@
           message(status, data.error || "Один отзыв можно оставить раз в 24 часа.", true);
           return;
         }
+        if (response.status === 410) {
+          pending = null;
+          editorRequested = false;
+          form.reset();
+          removePhoto();
+          updateCooldown(data.nextAllowedAt);
+          reviews.clear();
+          list.replaceChildren();
+          listReady = false;
+          message(status, data.error || "Этот отзыв удалён.", true);
+          void loadReviews();
+          return;
+        }
         if (response.status === 401) {
           expiredDraftFor = owner;
           customerId = null;
@@ -384,6 +486,11 @@
     });
 
     more.addEventListener("click", () => void loadReviews(Boolean(cursor)));
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden || !listReady || loadedPages !== 1 || loading || submitting ||
+        photoDialog.open || list.contains(document.activeElement)) return;
+      void loadReviews(false, true);
+    });
     updateCustomer = (value) => {
       const id = value?.id ?? null;
       if (id === customerId) return;

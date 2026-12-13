@@ -242,6 +242,10 @@ main { overflow: clip; }
 .contact-strip > div:last-child { padding-right: 0; border: 0; }
 .contact-strip span, .contact-strip small { display: block; color: #9f9b9a; font-size: 8px; }
 .contact-strip strong, .contact-strip a { display: block; margin: 6px 0; color: #fff; font-size: 15px; font-weight: 850; }
+.contact-phones { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 18px; }
+.contact-phones a { padding: 4px 0; white-space: nowrap; }
+.contact-phones a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.contact-phones a small { margin-top: 3px; font-size: 11px; font-weight: 500; }
 footer { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 9px 20px; max-width: none; margin: 0; padding: 20px clamp(16px,4vw,52px) 100px; border-top: 1px solid var(--edge); color: #a7a1a0; font-size: 9px; }
 footer p { flex-basis: 100%; max-width: 740px; margin: 0 auto; text-align: center; line-height: 1.55; }
 footer a { color: #d7d0ce; }

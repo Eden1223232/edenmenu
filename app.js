@@ -1203,7 +1203,7 @@ async function submitOrder(event) {
   } catch (error) {
     const message =
       error?.name === "AbortError"
-        ? "Не получили подтверждение за 20 секунд. Корзина сохранена. Проверьте интернет и отправьте ещё раз — повтор не создаст дубль. Если срочно, позвоните +373 68 299 125."
+        ? "Не получили подтверждение за 20 секунд. Корзина сохранена, можно повторить отправку без дубля. Если срочно, позвоните +373 68 299 125 или +373 775 67 044."
         : error instanceof TypeError
           ? "Не удалось связаться с сервером. Проверьте интернет и повторите отправку — корзина сохранена."
         : error instanceof Error
@@ -1532,7 +1532,7 @@ void loadCustomerAccount();
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
     navigator.serviceWorker
-      .register("/sw.js?v=20261213-v1", { updateViaCache: "none" })
+      .register("/sw.js?v=20261213-v2", { updateViaCache: "none" })
       .then((registration) => registration.update())
       .catch(() => {
         /* Ordering remains available online when offline caching is unsupported. */
