@@ -231,6 +231,7 @@ const featuredCategoryOrder = [
   "urumaki",
   "street_rolls",
   "seti",
+  "wok",
   "sweet-rolls",
   "roll_vtemp",
   "vegan",
@@ -249,14 +250,12 @@ const featuredCategoryOrder = [
 const categoryRank = new Map(
   featuredCategoryOrder.map((categoryId, index) => [categoryId, index]),
 );
-const originalCategoryIndex = new Map(
-  menuCategories.map((category, index) => [category, index]),
-);
-menuCategories.sort(
-  (left, right) =>
-    (categoryRank.get(left.id) ?? 100) - (categoryRank.get(right.id) ?? 100) ||
-    originalCategoryIndex.get(left) - originalCategoryIndex.get(right),
-);
+function orderMenuCategories() {
+  menuCategories.sort((left, right) =>
+    (categoryRank.get(left.id) ?? 100) - (categoryRank.get(right.id) ?? 100),
+  );
+}
+orderMenuCategories();
 
 const catalogById = new Map(
   menuCategories.flatMap((category) =>
@@ -292,6 +291,7 @@ let activeCategoryId = menuCategories.some(
 )
   ? defaultCategoryId
   : "all";
+let requestedCategoryId = location.hash.startsWith("#menu/") ? location.hash.slice(6) : null;
 let searchQuery = "";
 let submitting = false;
 let checkoutOpen = false;
@@ -361,6 +361,7 @@ function makeButton(category, active) {
 }
 
 function itemCard(item) {
+  const meta = window.EdenPublicCatalog.getMeta(item);
   const article = document.createElement("article");
   article.className = "menu-item";
   article.dataset.catalogId = item.catalogId;
@@ -388,8 +389,8 @@ function itemCard(item) {
           <span class="price">${escapeHtml(item.price)}</span>
         </span>
       </div>
-      <p class="item-desc${item.composition ? " item-desc--full" : ""}">${escapeHtml(item.description || "Состав уточните у администратора.")}</p>
-      ${item.meta ? `<div class="item-meta"><span>${escapeHtml(item.meta)}</span></div>` : ""}
+      <p class="item-desc${item.composition || item.isWok ? " item-desc--full" : ""}">${escapeHtml(item.description || "Состав уточните у администратора.")}</p>
+      ${meta ? `<div class="item-meta"><span>${escapeHtml(meta)}</span></div>` : ""}
       <div class="item-purchase">${quantityControlMarkup(item)}</div>
     </div>
   `;
@@ -428,7 +429,7 @@ function textMenu(category, items) {
       row.innerHTML = `
         <h5 class="text-menu-name">
           ${escapeHtml(item.name)}
-          ${item.meta ? `<small>${escapeHtml(item.meta)}</small>` : ""}
+          ${window.EdenPublicCatalog.getMeta(item) ? `<small>${escapeHtml(window.EdenPublicCatalog.getMeta(item))}</small>` : ""}
         </h5>
         <span class="text-menu-leader" aria-hidden="true"></span>
         <div class="text-menu-purchase">
@@ -539,15 +540,18 @@ function renderCart() {
   const availableSnackSauces = snackSauceItems.filter((item) => item.available);
   const lineItemsMarkup = lines
     .map(
-      ({ item, quantity }) => `
+      ({ item, quantity }) => {
+        const meta = window.EdenPublicCatalog.getMeta(item);
+        return `
         <article class="cart-line">
           <div class="cart-line-copy">
             <strong>${escapeHtml(item.name)}</strong>
-            <small>${escapeHtml(item.meta || "")} ${item.meta ? "·" : ""} ${escapeHtml(formatPrice(item.priceKopecks))}</small>
+            <small>${meta ? `${escapeHtml(meta)} · ` : ""}${escapeHtml(formatPrice(item.priceKopecks))}</small>
           </div>
           ${quantityControlMarkup(item, true)}
           <b>${escapeHtml(formatPrice(item.priceKopecks * quantity))}</b>
-        </article>`,
+        </article>`;
+      },
     )
     .join("");
   const sauceAddonsMarkup =
@@ -631,6 +635,7 @@ function selectCategory(button) {
 
 function activateCategory(id, scroll = true) {
   if (id !== "all" && !menuCategories.some((category) => category.id === id)) return;
+  requestedCategoryId = null;
   filters.querySelectorAll("button").forEach((item) => {
     const active = item.dataset.category === id;
     item.classList.toggle("active", active);
@@ -648,7 +653,7 @@ function renderCategoryTiles() {
   const tiles = document.querySelector("#categoryTiles");
   tiles.innerHTML = menuCategories.map((category, index) => {
     const photo = category.items.find((item) => item.image)?.image;
-    return `<a class="category-tile ${index >= 8 ? "category-tile--extra" : ""}" href="#menu" data-select-category="${escapeHtml(category.id)}">
+    return `<a class="category-tile${index >= 8 ? " category-tile--extra" : ""}${category.id === "wok" ? " category-tile--full-photo" : ""}" href="#menu" data-select-category="${escapeHtml(category.id)}">
       ${photo ? `<img src="${escapeHtml(photo)}" alt="" loading="lazy" decoding="async">` : '<span class="category-wordmark" aria-hidden="true">EDEN</span>'}
       <span class="category-tile-copy"><strong>${escapeHtml(category.label)}</strong><small>${category.items.length} позиций <span aria-hidden="true">↗</span></small></span>
       ${category.id === "street_rolls" ? '<span class="new-tag">НОВИНКА</span>' : ''}</a>`;
@@ -716,6 +721,7 @@ function renderNewArrivals() {
   currentNewArrival = Math.min(currentNewArrival, newArrivalItems.length - 1);
   newArrivalsTrack.innerHTML = newArrivalItems.map((item, index) => {
     const textOnly = item.textOnly && !item.image;
+    const meta = window.EdenPublicCatalog.getMeta(item);
     return `
     <article class="new-arrival-slide${textOnly ? " new-arrival-slide--text" : ""}" aria-label="Новинка ${index + 1} из ${newArrivalItems.length}" aria-hidden="true" inert>
       ${textOnly ? "" : `<button class="new-arrival-photo" type="button" data-product-id="${escapeHtml(item.catalogId)}" aria-label="Посмотреть ${escapeHtml(item.name)}">
@@ -729,7 +735,7 @@ function renderNewArrivals() {
         ${textOnly ? '<span class="item-new-badge item-new-badge--inline">Новинка!</span>' : ""}
         <p class="eyebrow">Попробуйте первым</p>
         <h3><button type="button" data-product-id="${escapeHtml(item.catalogId)}">${escapeHtml(item.name)}</button></h3>
-        ${item.meta ? `<span class="new-arrival-meta">${escapeHtml(item.meta)}</span>` : ""}
+        ${meta ? `<span class="new-arrival-meta">${escapeHtml(meta)}</span>` : ""}
         <p class="new-arrival-description${item.composition ? " new-arrival-description--full" : ""}">${escapeHtml(item.description || "Новинка меню EDEN.")}</p>
         <div class="new-arrival-purchase">
           <strong>${escapeHtml(item.price)}</strong>
@@ -774,7 +780,7 @@ function renderProductDetail() {
     <div class="product-detail-copy">${textOnly && item.isNew ? '<span class="item-new-badge item-new-badge--inline">Новинка!</span>' : ""}
       <p class="eyebrow">Меню EDEN</p><h2 id="productTitle">${escapeHtml(item.name)}</h2>
       <p${item.composition ? ' class="product-description--full"' : ""}>${escapeHtml(item.description || "Состав уточните у администратора.")}</p>
-      <small>${escapeHtml(item.meta || "")}</small>
+      <small>${escapeHtml(window.EdenPublicCatalog.getMeta(item))}</small>
       <div class="product-detail-purchase"><strong>${escapeHtml(item.price)}</strong>${quantityControlMarkup(item)}</div>
       ${item.imageNote ? `<small class="image-note">${escapeHtml(item.imageNote)}</small>` : ''}</div>`;
 }
@@ -1232,6 +1238,7 @@ async function syncCatalog() {
     if (!response.ok) return;
     const data = await response.json();
     if (!window.EdenPublicCatalog.merge(menuCategories, data, apiBase)) return;
+    orderMenuCategories();
     prioritizePhiladelphia();
     catalogById.clear();
     for (const category of menuCategories) {
@@ -1249,7 +1256,11 @@ async function syncCatalog() {
     persistCart();
     renderFilters();
     renderCategoryTiles();
-    renderMenu();
+    if (requestedCategoryId && menuCategories.some((category) => category.id === requestedCategoryId)) {
+      activateCategory(requestedCategoryId);
+    } else {
+      renderMenu();
+    }
     renderNewArrivals();
     renderCart();
     if (productDialog?.open) {
@@ -1450,7 +1461,7 @@ productDialog.addEventListener("click", (event) => {
   if (event.target === productDialog) productDialog.close();
 });
 productDetail.addEventListener("click", handleCartAction);
-if (location.hash.startsWith("#menu/")) activateCategory(location.hash.slice(6), true);
+if (requestedCategoryId) activateCategory(requestedCategoryId);
 cartItemsElement.addEventListener("click", handleCartAction);
 menuSearch.addEventListener("input", (event) => {
   searchQuery = event.target.value.trim().toLowerCase();
@@ -1532,7 +1543,7 @@ void loadCustomerAccount();
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
     navigator.serviceWorker
-      .register("/sw.js?v=20261213-v2", { updateViaCache: "none" })
+      .register("/sw.js?v=20261214-v1", { updateViaCache: "none" })
       .then((registration) => registration.update())
       .catch(() => {
         /* Ordering remains available online when offline caching is unsupported. */

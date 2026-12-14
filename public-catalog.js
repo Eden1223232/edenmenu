@@ -31,10 +31,18 @@
   }
 
   function applyPrice(item, row) {
-    item.available = true;
+    item.available = row.available !== 0 && row.available !== false;
     item.priceKopecks = row.priceKopecks;
+    item.weightGrams = row.weightGrams;
+    item.sortOrder = row.sortOrder;
     const rubles = row.priceKopecks / 100;
     item.price = `${Number.isInteger(rubles) ? rubles : rubles.toFixed(2).replace(".", ",")} руб`;
+  }
+
+  function getMeta(item) {
+    return Number.isSafeInteger(item.weightGrams) && item.weightGrams > 0
+      ? `${item.weightGrams} г`
+      : item.meta || "";
   }
 
   function merge(categories, data, apiBase) {
@@ -81,14 +89,21 @@
       item.name = row.name;
       item.description = row.description || "";
       item.image = photoUrl(row.imageUrl, apiBase);
+      item.isWok = categoryId === "wok" || row.id.startsWith("edenfood-wok-");
+      if (item.isWok) item.imageFit = "contain";
       item.enquiryOnly = false;
       applyPrice(item, row);
     }
+    const rank = (item) => Number.isSafeInteger(item.sortOrder) ? item.sortOrder : Number.MAX_SAFE_INTEGER;
     for (let index = categories.length - 1; index >= 0; index -= 1) {
-      if (!categories[index].items.length) categories.splice(index, 1);
+      const { items } = categories[index];
+      if (!items.length) categories.splice(index, 1);
+      else if (items.some((item) => Number.isSafeInteger(item.sortOrder))) {
+        items.sort((left, right) => rank(left) - rank(right));
+      }
     }
     return true;
   }
 
-  window.EdenPublicCatalog = { identify, merge };
+  window.EdenPublicCatalog = { identify, merge, getMeta };
 })();

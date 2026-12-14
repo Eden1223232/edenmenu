@@ -69,7 +69,7 @@
         <h2 class="tv-card-title">${escapeHtml(item.name)}</h2>
         ${item.description ? `<p class="tv-card-description">${escapeHtml(item.description)}</p>` : ""}
         <div class="tv-card-bottom">
-          <span class="tv-card-meta">${escapeHtml(item.meta)}</span>
+          <span class="tv-card-meta">${escapeHtml(window.EdenPublicCatalog.getMeta(item))}</span>
           <strong class="tv-card-price">${escapeHtml(item.price)}</strong>
         </div>
       </div>
