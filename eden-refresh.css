@@ -125,7 +125,7 @@ main { overflow: clip; }
 }
 
 .new-arrivals, .category-showcase, .menu-shell, .contact-strip, .how-order { width: min(calc(100% - 36px), var(--content-width)); margin-inline: auto; }
-.new-arrivals { padding: 48px 0 8px; }
+.new-arrivals { padding: 24px 0 8px; }
 .new-arrivals-heading { display: flex; align-items: end; justify-content: space-between; gap: 24px; margin-bottom: 18px; }
 .new-arrivals-heading h2, .showcase-heading h2, .section-heading h2 { margin: 0; color: #fff; font-size: clamp(29px,3.7vw,46px); font-weight: 900; line-height: 1.02; letter-spacing: -.055em; }
 .new-arrivals-subtitle { margin: 9px 0 0; color: var(--copy-muted); font-size: 12px; }
@@ -139,6 +139,7 @@ main { overflow: clip; }
 .new-arrival-photo { position: relative; display: grid; min-height: 300px; padding: 0; place-items: center; overflow: hidden; border: 0; background: #39393d; cursor: zoom-in; }
 .new-arrival-photo img { width: 100%; height: 100%; max-height: 440px; object-fit: contain; transition: transform .4s ease; }
 .new-arrival-photo:hover img { transform: scale(1.04); }
+.new-arrival-photo--full:hover img { transform: none; }
 .new-arrival-badge { position: absolute; top: 16px; left: 17px; padding: 7px 10px; border-radius: 999px; color: white; background: var(--brand-red); font-size: 8px; font-weight: 900; letter-spacing: .1em; text-transform: uppercase; }
 .new-arrival-photo-hint { position: absolute; right: 13px; bottom: 13px; padding: 8px 10px; border: 1px solid #ffffff40; border-radius: 8px; background: #101010b5; font-size: 9px; }
 .new-arrival-copy { display: flex; flex-direction: column; justify-content: center; padding: clamp(22px,4vw,52px); }
@@ -327,7 +328,7 @@ footer a { color: #d7d0ce; }
   .shift-person-copy strong { font-size: 18px; }
   .shift-person-copy span { font-size: 11px; }
   .new-arrivals, .category-showcase, .menu-shell, .contact-strip { width: calc(100% - 24px); }
-  .new-arrivals { padding-top: 43px; }
+  .new-arrivals { padding-top: 19px; }
   .new-arrivals-heading { align-items: end; gap: 9px; margin-bottom: 13px; }
   .new-arrivals-heading h2, .showcase-heading h2, .section-heading h2 { font-size: clamp(26px,8vw,35px); }
   .new-arrivals-subtitle { max-width: 270px; margin-top: 6px; font-size: 10px; }

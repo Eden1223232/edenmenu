@@ -13,7 +13,7 @@
     <link rel="stylesheet" href="styles.css?v=raffle-closed-20261110" />
     <link rel="stylesheet" href="storefront.css?v=shift-photo-20261118" />
     <link rel="stylesheet" href="menu-search.css?v=street-199-search-20261005" />
-    <link rel="stylesheet" href="eden-refresh.css?v=20261214-v1" />
+    <link rel="stylesheet" href="eden-refresh.css?v=20261214-v2" />
     <link rel="stylesheet" href="holiday-raffle.css?v=20261202-v1" />
     <link rel="stylesheet" href="reviews.css?v=20261213-v2" />
   </head>
@@ -58,6 +58,20 @@
         </div>
       </section>
 
+      <section class="new-arrivals" id="newArrivals" aria-labelledby="newArrivalsTitle" hidden>
+        <div class="new-arrivals-heading">
+          <h2 id="newArrivalsTitle">Новинки</h2>
+          <div class="new-arrivals-controls" aria-label="Управление новинками">
+            <button type="button" data-new-arrivals-previous aria-label="Предыдущая новинка">←</button>
+            <button type="button" data-new-arrivals-toggle aria-pressed="false" aria-label="Приостановить автопрокрутку">Ⅱ Пауза</button>
+            <button type="button" data-new-arrivals-next aria-label="Следующая новинка">→</button>
+          </div>
+        </div>
+        <div class="new-arrivals-viewport" id="newArrivalsViewport"><div class="new-arrivals-track" id="newArrivalsTrack"></div></div>
+        <div class="new-arrivals-footer"><div class="new-arrivals-dots" id="newArrivalsDots" role="group" aria-label="Выбрать новинку"></div><span>Автопоказ · свайпайте на телефоне</span></div>
+        <p class="new-arrivals-status" id="newArrivalsStatus" role="status" aria-live="polite"></p>
+      </section>
+
       <section class="menu-shell" id="menu" aria-labelledby="menuTitle">
         <div class="section-heading"><h2 id="menuTitle">Меню</h2><a class="menu-categories-link" href="#categories">Все разделы</a></div>
         <div class="menu-navigation">
@@ -82,20 +96,6 @@
           <div class="filters" id="filters" aria-label="Фильтр категорий"></div>
         </div>
         <div class="menu-grid" id="menuGrid"></div>
-      </section>
-
-      <section class="new-arrivals" id="newArrivals" aria-labelledby="newArrivalsTitle" hidden>
-        <div class="new-arrivals-heading">
-          <div><p class="eyebrow">ТОЛЬКО ПОЯВИЛОСЬ</p><h2 id="newArrivalsTitle">Свежие поводы попробовать</h2><p class="new-arrivals-subtitle">Листай новинки или добавляй понравившееся прямо отсюда.</p></div>
-          <div class="new-arrivals-controls" aria-label="Управление новинками">
-            <button type="button" data-new-arrivals-previous aria-label="Предыдущая новинка">←</button>
-            <button type="button" data-new-arrivals-toggle aria-pressed="false" aria-label="Приостановить автопрокрутку">Ⅱ Пауза</button>
-            <button type="button" data-new-arrivals-next aria-label="Следующая новинка">→</button>
-          </div>
-        </div>
-        <div class="new-arrivals-viewport" id="newArrivalsViewport"><div class="new-arrivals-track" id="newArrivalsTrack"></div></div>
-        <div class="new-arrivals-footer"><div class="new-arrivals-dots" id="newArrivalsDots" role="group" aria-label="Выбрать новинку"></div><span>Автопоказ · свайпайте на телефоне</span></div>
-        <p class="new-arrivals-status" id="newArrivalsStatus" role="status" aria-live="polite"></p>
       </section>
 
       <section class="holiday-raffle" id="holiday-raffle" aria-labelledby="holiday-raffle-title" data-holiday-raffle="campaign" hidden>
@@ -327,8 +327,8 @@
     <script src="street-menu-data.js?v=menu-prices-20261031-v1"></script>
     <script src="seasonal-menu-data.js?v=20261212-v3"></script>
     <script src="menu-search.js?v=street-199-search-20261005"></script>
-    <script src="public-catalog.js?v=20261214-v1"></script>
+    <script src="public-catalog.js?v=20261214-v2"></script>
     <script src="reviews.js?v=20261213-v2"></script>
-    <script src="app.js?v=20261214-v1"></script>
+    <script src="app.js?v=20261214-v2"></script>
   </body>
 </html>

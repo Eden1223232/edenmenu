@@ -191,7 +191,6 @@ const stableItemSort = (category, rankItem) => {
 function prioritizePhiladelphia() {
   const uramaki = menuCategories.find((category) => category.id === "urumaki");
   if (!uramaki) return;
-  uramaki.label = "Топ продаж";
   stableItemSort(uramaki, (item) =>
     item.name.trimStart().toLocaleLowerCase("ru").startsWith("филадельфия") ? 0 : 1,
   );
@@ -262,6 +261,25 @@ const catalogById = new Map(
     category.items.map((item) => [item.catalogId, item]),
   ),
 );
+const topSalesCategory = {
+  id: "top-sales",
+  label: "Топ продаж",
+  description: "По количеству проданных блюд за последние 30 дней.",
+  items: [],
+};
+
+function menuSections() {
+  return topSalesCategory.items.length ? [topSalesCategory, ...menuCategories] : menuCategories;
+}
+
+function updateTopSales(ids) {
+  topSalesCategory.items = Array.isArray(ids)
+    ? [...new Set(ids)].map((id) => catalogById.get(id))
+      .filter((item) => item?.available && !item.enquiryOnly)
+      .slice(0, 15)
+    : [];
+}
+
 const snackSauceItems = (menuCategories.find((category) => category.id === "sauces")?.items || [])
   .filter((item) => item.isSnackSauce);
 let currentNewArrival = 0;
@@ -292,6 +310,7 @@ let activeCategoryId = menuCategories.some(
   ? defaultCategoryId
   : "all";
 let requestedCategoryId = location.hash.startsWith("#menu/") ? location.hash.slice(6) : null;
+let shouldDefaultToTopSales = !requestedCategoryId;
 let searchQuery = "";
 let submitting = false;
 let checkoutOpen = false;
@@ -476,13 +495,13 @@ function renderMenu() {
     return;
   }
   searchStatus.textContent = "";
+  const currentCategory = menuSections().find((category) => category.id === activeCategoryId);
   const categories =
     activeCategoryId === "all"
       ? menuCategories
-      : menuCategories.filter((category) => category.id === activeCategoryId);
+      : currentCategory ? [currentCategory] : [];
   let renderedCount = 0;
-  const currentCategory = menuCategories.find((category) => category.id === activeCategoryId);
-  document.querySelector("#menuTitle").textContent = searchQuery ? "Нашли для вас" : currentCategory?.label || "Всё меню EDEN";
+  document.querySelector("#menuTitle").textContent = currentCategory?.label || "Всё меню EDEN";
   categories.forEach((category) => {
     const items = category.items;
     if (!items.length) return;
@@ -618,7 +637,7 @@ function handleCartAction(event) {
 
 function renderFilters() {
   const all = { id: "all", label: "Все меню" };
-  const filterCategories = [all, ...menuCategories];
+  const filterCategories = [all, ...menuSections()];
   categorySelect.replaceChildren(
     ...filterCategories.map(({ id, label }) => new Option(label, id)),
   );
@@ -634,7 +653,8 @@ function selectCategory(button) {
 }
 
 function activateCategory(id, scroll = true) {
-  if (id !== "all" && !menuCategories.some((category) => category.id === id)) return;
+  if (id !== "all" && !menuSections().some((category) => category.id === id)) return;
+  shouldDefaultToTopSales = false;
   requestedCategoryId = null;
   filters.querySelectorAll("button").forEach((item) => {
     const active = item.dataset.category === id;
@@ -651,9 +671,11 @@ function activateCategory(id, scroll = true) {
 
 function renderCategoryTiles() {
   const tiles = document.querySelector("#categoryTiles");
-  tiles.innerHTML = menuCategories.map((category, index) => {
-    const photo = category.items.find((item) => item.image)?.image;
-    return `<a class="category-tile${index >= 8 ? " category-tile--extra" : ""}${category.id === "wok" ? " category-tile--full-photo" : ""}" href="#menu" data-select-category="${escapeHtml(category.id)}">
+  tiles.innerHTML = menuSections().map((category, index) => {
+    const featured = category.items.find((item) => item.image);
+    const photo = featured?.image;
+    const fullPhoto = category.id === "wok" || (category === topSalesCategory && featured?.imageFit === "contain");
+    return `<a class="category-tile${index >= 8 ? " category-tile--extra" : ""}${fullPhoto ? " category-tile--full-photo" : ""}" href="#menu" data-select-category="${escapeHtml(category.id)}">
       ${photo ? `<img src="${escapeHtml(photo)}" alt="" loading="lazy" decoding="async">` : '<span class="category-wordmark" aria-hidden="true">EDEN</span>'}
       <span class="category-tile-copy"><strong>${escapeHtml(category.label)}</strong><small>${category.items.length} позиций <span aria-hidden="true">↗</span></small></span>
       ${category.id === "street_rolls" ? '<span class="new-tag">НОВИНКА</span>' : ''}</a>`;
@@ -724,7 +746,7 @@ function renderNewArrivals() {
     const meta = window.EdenPublicCatalog.getMeta(item);
     return `
     <article class="new-arrival-slide${textOnly ? " new-arrival-slide--text" : ""}" aria-label="Новинка ${index + 1} из ${newArrivalItems.length}" aria-hidden="true" inert>
-      ${textOnly ? "" : `<button class="new-arrival-photo" type="button" data-product-id="${escapeHtml(item.catalogId)}" aria-label="Посмотреть ${escapeHtml(item.name)}">
+      ${textOnly ? "" : `<button class="new-arrival-photo${item.isWok ? " new-arrival-photo--full" : ""}" type="button" data-product-id="${escapeHtml(item.catalogId)}" aria-label="Посмотреть ${escapeHtml(item.name)}">
         ${item.image
           ? `<img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.name)}" ${index === 0 ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">`
           : `<span class="new-arrival-placeholder" aria-hidden="true">EDEN</span>`}
@@ -1249,14 +1271,16 @@ async function syncCatalog() {
         catalogById.set(item.catalogId, item);
       }
     }
+    updateTopSales(data.topSellingItemIds);
     for (const id of Object.keys(cart)) {
       if (!catalogById.get(id)?.available) delete cart[id];
     }
-    if (activeCategoryId !== "all" && !menuCategories.some((category) => category.id === activeCategoryId)) activeCategoryId = "all";
+    if (shouldDefaultToTopSales && topSalesCategory.items.length) activeCategoryId = topSalesCategory.id;
+    if (activeCategoryId !== "all" && !menuSections().some((category) => category.id === activeCategoryId)) activeCategoryId = "all";
     persistCart();
     renderFilters();
     renderCategoryTiles();
-    if (requestedCategoryId && menuCategories.some((category) => category.id === requestedCategoryId)) {
+    if (requestedCategoryId && menuSections().some((category) => category.id === requestedCategoryId)) {
       activateCategory(requestedCategoryId);
     } else {
       renderMenu();
@@ -1543,7 +1567,7 @@ void loadCustomerAccount();
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
     navigator.serviceWorker
-      .register("/sw.js?v=20261214-v1", { updateViaCache: "none" })
+      .register("/sw.js?v=20261214-v2", { updateViaCache: "none" })
       .then((registration) => registration.update())
       .catch(() => {
         /* Ordering remains available online when offline caching is unsupported. */

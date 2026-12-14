@@ -91,6 +91,10 @@
       item.image = photoUrl(row.imageUrl, apiBase);
       item.isWok = categoryId === "wok" || row.id.startsWith("edenfood-wok-");
       if (item.isWok) item.imageFit = "contain";
+      if (row.id === "edenfood-wok-soba-chicken") {
+        item.isNew = true;
+        item.newArrivalOrder = 0;
+      }
       item.enquiryOnly = false;
       applyPrice(item, row);
     }
