@@ -48,7 +48,11 @@ const holidayRaffleEntryDeadline = Date.parse("2027-02-01T00:00:00+02:00");
 const holidayRaffleDisplayDeadline = Date.parse("2027-02-02T00:00:00+02:00");
 const deliveryFields = document.querySelector("#deliveryFields");
 const orderToast = document.querySelector("#orderToast");
-const defaultCategoryId = "urumaki";
+const topSalesGrid = document.querySelector("#topSalesGrid");
+const topSalesSection = document.querySelector("#top-sales");
+const categoryShowcase = document.querySelector("#categories");
+const categoryLink = document.querySelector(".menu-categories-link");
+const menuTitle = document.querySelector("#menuTitle");
 const productDialog = document.querySelector("#productDialog");
 const productDetail = document.querySelector("#productDetail");
 let selectedProductId = null;
@@ -261,23 +265,14 @@ const catalogById = new Map(
     category.items.map((item) => [item.catalogId, item]),
   ),
 );
-const topSalesCategory = {
-  id: "top-sales",
-  label: "Топ продаж",
-  description: "По количеству проданных блюд за последние 30 дней.",
-  items: [],
-};
-
-function menuSections() {
-  return topSalesCategory.items.length ? [topSalesCategory, ...menuCategories] : menuCategories;
-}
-
 function updateTopSales(ids) {
-  topSalesCategory.items = Array.isArray(ids)
+  const items = Array.isArray(ids)
     ? [...new Set(ids)].map((id) => catalogById.get(id))
       .filter((item) => item?.available && !item.enquiryOnly)
       .slice(0, 15)
     : [];
+  topSalesSection.hidden = !items.length;
+  topSalesGrid.replaceChildren(...items.map(itemCard));
 }
 
 function copyCatalog(categories) {
@@ -312,13 +307,12 @@ function readCart() {
 }
 
 let cart = readCart();
-let activeCategoryId = menuCategories.some(
-  (category) => category.id === defaultCategoryId,
-)
-  ? defaultCategoryId
-  : "all";
+let activeCategoryId = "";
 let requestedCategoryId = location.hash.startsWith("#menu/") ? location.hash.slice(6) : null;
-let shouldDefaultToTopSales = !requestedCategoryId;
+if (requestedCategoryId === "top-sales") {
+  requestedCategoryId = null;
+  history.replaceState(null, "", "#top-sales");
+}
 let searchQuery = "";
 let submitting = false;
 let checkoutOpen = false;
@@ -473,6 +467,12 @@ function textMenu(category, items) {
 
 function renderMenu() {
   menuGrid.innerHTML = "";
+  const showCategories = !activeCategoryId && !searchQuery;
+  categoryShowcase.hidden = !showCategories;
+  menuGrid.hidden = showCategories;
+  categoryLink.dataset.selectCategory = showCategories ? "all" : "";
+  categoryLink.textContent = showCategories ? "Все блюда" : "Все разделы";
+  document.querySelector("#menu").dataset.browse = String(showCategories);
   const selectedCategoryId = searchQuery ? "all" : activeCategoryId;
   menuGrid.dataset.view = searchQuery ? "search" : selectedCategoryId === "all" ? "all" : "category";
   categorySelect.value = selectedCategoryId;
@@ -485,7 +485,7 @@ function renderMenu() {
   document.querySelector("#clearMenuSearch").hidden = !searchQuery;
   if (searchQuery) {
     const results = window.EdenMenuSearch.search(menuCategories, searchQuery);
-    document.querySelector("#menuTitle").textContent = "Нашли для вас";
+    menuTitle.textContent = "Нашли для вас";
     searchStatus.textContent = `Найдено в меню: ${results.length}`;
     results.forEach(({item, category}) => {
       const card = itemCard(item);
@@ -504,13 +504,17 @@ function renderMenu() {
     return;
   }
   searchStatus.textContent = "";
-  const currentCategory = menuSections().find((category) => category.id === activeCategoryId);
+  if (showCategories) {
+    menuTitle.textContent = "Разделы меню";
+    return;
+  }
+  const currentCategory = menuCategories.find((category) => category.id === activeCategoryId);
   const categories =
     activeCategoryId === "all"
       ? menuCategories
       : currentCategory ? [currentCategory] : [];
   let renderedCount = 0;
-  document.querySelector("#menuTitle").textContent = currentCategory?.label || "Всё меню EDEN";
+  menuTitle.textContent = currentCategory?.label || "Всё меню EDEN";
   categories.forEach((category) => {
     const items = category.items;
     if (!items.length) return;
@@ -629,7 +633,7 @@ function changeQuantity(id, delta) {
   persistCart();
   // Update just this dish instead of rebuilding every photo and resetting the carousel.
   const selector = `[data-catalog-id="${CSS.escape(id)}"]`;
-  for (const card of menuGrid.querySelectorAll(selector)) {
+  for (const card of document.querySelectorAll(selector)) {
     const control = card.querySelector(".item-purchase, .text-menu-purchase");
     const compact = control.classList.contains("text-menu-purchase");
     if (compact) control.querySelector(".add-to-cart, .quantity-control")?.remove();
@@ -663,8 +667,9 @@ function handleCartAction(event) {
 
 function renderFilters() {
   const all = { id: "all", label: "Все меню" };
-  const filterCategories = [all, ...menuSections()];
+  const filterCategories = [all, ...menuCategories];
   categorySelect.replaceChildren(
+    new Option("Разделы меню", ""),
     ...filterCategories.map(({ id, label }) => new Option(label, id)),
   );
   filters.replaceChildren(
@@ -679,8 +684,7 @@ function selectCategory(button) {
 }
 
 function activateCategory(id, scroll = true) {
-  if (id !== "all" && !menuSections().some((category) => category.id === id)) return;
-  shouldDefaultToTopSales = false;
+  if (id && id !== "all" && !menuCategories.some((category) => category.id === id)) return;
   requestedCategoryId = null;
   filters.querySelectorAll("button").forEach((item) => {
     const active = item.dataset.category === id;
@@ -692,15 +696,15 @@ function activateCategory(id, scroll = true) {
   menuSearch.value = "";
   renderMenu();
   document.querySelectorAll("[data-select-category]").forEach((item) => item.classList.toggle("is-selected", item.dataset.selectCategory === id));
-  if (scroll) requestAnimationFrame(() => document.querySelector("#menu").scrollIntoView({ behavior: "smooth", block: "start" }));
+  if (scroll) requestAnimationFrame(() => document.querySelector("#menu").scrollIntoView({ behavior: reducedMotionRequested() ? "instant" : "smooth", block: "start" }));
 }
 
 function renderCategoryTiles() {
   const tiles = document.querySelector("#categoryTiles");
-  tiles.innerHTML = menuSections().map((category, index) => {
+  tiles.innerHTML = menuCategories.map((category, index) => {
     const featured = category.items.find((item) => item.image);
     const photo = category.image || featured?.image;
-    const fullPhoto = category.id === "wok" || (category === topSalesCategory && featured?.imageFit === "contain");
+    const fullPhoto = category.id === "wok";
     return `<a class="category-tile${index >= 8 ? " category-tile--extra" : ""}${fullPhoto ? " category-tile--full-photo" : ""}" href="#menu" data-select-category="${escapeHtml(category.id)}">
       ${photo ? `<img src="${escapeHtml(photo)}" alt="" loading="lazy" decoding="async">` : '<span class="category-wordmark" aria-hidden="true">EDEN</span>'}
       <span class="category-tile-copy"><strong>${escapeHtml(category.label)}</strong><small>${category.items.length} позиций <span aria-hidden="true">↗</span></small></span>
@@ -1239,6 +1243,11 @@ async function submitOrder(event) {
     updateCheckoutIdentity({ resetName: true });
     updateDeliveryFields();
     renderMenu();
+    renderNewArrivals();
+    topSalesGrid.querySelectorAll("[data-catalog-id]").forEach(card => {
+      const item = catalogById.get(card.dataset.catalogId);
+      if (item) card.querySelector(".item-purchase").innerHTML = quantityControlMarkup(item);
+    });
     renderCart();
     setOrderStatus("");
     cartDialog.close();
@@ -1311,13 +1320,13 @@ async function syncCatalog() {
         catalogById.set(item.catalogId, item);
       }
     }
-    updateTopSales(data.topSellingItemIds);
     for (const id of Object.keys(cart)) {
       if (!catalogById.get(id)?.available) delete cart[id];
     }
-    if (shouldDefaultToTopSales && topSalesCategory.items.length) activeCategoryId = topSalesCategory.id;
-    if (activeCategoryId !== "all" && !menuSections().some((category) => category.id === activeCategoryId)) activeCategoryId = "all";
+    if (activeCategoryId && activeCategoryId !== "all" && !menuCategories.some((category) => category.id === activeCategoryId)) activeCategoryId = "";
     persistCart();
+    updateTopSales(data.topSellingItemIds);
+    if (location.hash === "#top-sales" && catalogRevision === null && !topSalesSection.hidden) topSalesSection.scrollIntoView();
     const updatedCart = cartSummary();
     if (catalogRevision !== null && (previousCart.count !== updatedCart.count || previousCart.totalKopecks !== updatedCart.totalKopecks)) {
       const message = "Меню обновилось. Проверьте состав и сумму заказа.";
@@ -1326,7 +1335,7 @@ async function syncCatalog() {
     }
     renderFilters();
     renderCategoryTiles();
-    if (requestedCategoryId && menuSections().some((category) => category.id === requestedCategoryId)) {
+    if (requestedCategoryId && menuCategories.some((category) => category.id === requestedCategoryId)) {
       activateCategory(requestedCategoryId);
     } else {
       renderMenu();
@@ -1451,11 +1460,13 @@ filters.addEventListener("click", (event) => {
   const button = event.target.closest("button[data-category]");
   if (button) selectCategory(button);
 });
-menuGrid.addEventListener("click", handleCartAction);
-menuGrid.addEventListener("click", (event) => {
-  const button = event.target.closest("[data-product-id]");
-  if (button) openProduct(button.dataset.productId);
-});
+for (const grid of [menuGrid, topSalesGrid]) {
+  grid.addEventListener("click", handleCartAction);
+  grid.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-product-id]");
+    if (button) openProduct(button.dataset.productId);
+  });
+}
 newArrivalsTrack.addEventListener("click", handleCartAction);
 newArrivalsTrack.addEventListener("click", (event) => {
   const button = event.target.closest("[data-product-id]");
@@ -1526,7 +1537,7 @@ document.addEventListener("click", (event) => {
   if (!link) return;
   event.preventDefault();
   activateCategory(link.dataset.selectCategory);
-  history.replaceState(null, "", `#menu/${link.dataset.selectCategory}`);
+  history.replaceState(null, "", link.dataset.selectCategory ? `#menu/${link.dataset.selectCategory}` : "#menu");
 });
 document.querySelector("#moreCategories").addEventListener("click", (event) => {
   const button = event.currentTarget;
@@ -1544,6 +1555,7 @@ if (requestedCategoryId) activateCategory(requestedCategoryId);
 cartItemsElement.addEventListener("click", handleCartAction);
 menuSearch.addEventListener("input", (event) => {
   searchQuery = event.target.value.trim().toLowerCase();
+  if (searchQuery) activeCategoryId = "";
   renderMenu();
 });
 document.querySelector("#clearMenuSearch").addEventListener("click", () => {
@@ -1622,7 +1634,7 @@ void loadCustomerAccount();
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
     navigator.serviceWorker
-      .register("/sw.js?v=20261227-v2", { updateViaCache: "none" })
+      .register("/sw.js?v=20261227-v3", { updateViaCache: "none" })
       .then((registration) => registration.update())
       .catch(() => {
         /* Ordering remains available online when offline caching is unsupported. */

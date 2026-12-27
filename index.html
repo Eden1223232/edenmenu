@@ -15,7 +15,7 @@
     <link rel="stylesheet" href="menu-search.css?v=street-199-search-20261005" />
     <link rel="stylesheet" href="holiday-raffle.css?v=20261202-v1" />
     <link rel="stylesheet" href="reviews.css?v=20261213-v2" />
-    <link rel="stylesheet" href="eden-refresh.css?v=20261227-v2" />
+    <link rel="stylesheet" href="eden-refresh.css?v=20261227-v3" />
   </head>
   <body data-holiday="on">
     <div class="snowfall" aria-hidden="true"></div>
@@ -27,7 +27,7 @@
           <small>ДУБОССАРЫ</small>
         </a>
         <nav class="site-nav" aria-label="Главная навигация">
-          <a class="nav-menu" href="#menu">Меню</a>
+          <a class="nav-menu" href="#menu" data-select-category="">Меню</a>
           <a href="#newArrivals">Новинки</a>
           <a href="#reviews">Отзывы</a>
           <a href="#contacts">Контакты</a>
@@ -41,38 +41,8 @@
       </div>
     </header>
 
-    <a class="holiday-raffle-spotlight" href="#holiday-raffle" data-holiday-raffle="campaign" hidden>
-      <span><strong>Новогодний розыгрыш EDEN</strong><small>iPhone 18 Pro Max и четыре сертификата</small></span>
-      <span class="holiday-raffle-spotlight-action">Условия</span>
-    </a>
-
     <main id="top">
-      <section class="menu-hero" aria-labelledby="hero-title">
-        <div class="menu-hero-copy">
-          <h1 id="hero-title">Суши и роллы <span>в Дубоссарах</span></h1>
-          <p>Заказывайте в зал, навынос или с доставкой.</p>
-        </div>
-        <div class="hero-actions">
-          <a class="primary-action" href="#menu">Выбрать блюда</a>
-        </div>
-      </section>
-
-      <section class="new-arrivals" id="newArrivals" aria-labelledby="newArrivalsTitle" hidden>
-        <div class="new-arrivals-heading">
-          <h2 id="newArrivalsTitle">Новинки</h2>
-          <div class="new-arrivals-controls" aria-label="Управление новинками">
-            <button type="button" data-new-arrivals-previous aria-label="Предыдущая новинка">←</button>
-            <button type="button" data-new-arrivals-toggle aria-pressed="false" aria-label="Приостановить автопрокрутку">Ⅱ Пауза</button>
-            <button type="button" data-new-arrivals-next aria-label="Следующая новинка">→</button>
-          </div>
-        </div>
-        <div class="new-arrivals-viewport" id="newArrivalsViewport"><div class="new-arrivals-track" id="newArrivalsTrack"></div></div>
-        <div class="new-arrivals-footer"><div class="new-arrivals-dots" id="newArrivalsDots" role="group" aria-label="Выбрать новинку"></div></div>
-        <p class="new-arrivals-status" id="newArrivalsStatus" role="status" aria-live="polite"></p>
-      </section>
-
       <section class="menu-shell" id="menu" aria-labelledby="menuTitle">
-        <div class="section-heading"><h2 id="menuTitle">Меню</h2><a class="menu-categories-link" href="#categories">Все разделы</a></div>
         <div class="menu-navigation">
           <div class="menu-tools">
             <label class="search-field">
@@ -94,7 +64,44 @@
           </div>
           <div class="filters" id="filters" aria-label="Фильтр категорий"></div>
         </div>
-        <div class="menu-grid" id="menuGrid"></div>
+        <div class="section-heading">
+          <h2 id="menuTitle">Разделы меню</h2>
+          <a class="menu-categories-link" href="#menu" data-select-category="all">Все блюда</a>
+        </div>
+        <div class="category-showcase" id="categories">
+          <div class="category-tiles" id="categoryTiles"></div>
+          <button class="more-categories" id="moreCategories" type="button" aria-expanded="false" aria-controls="categoryTiles">Показать все разделы ↓</button>
+        </div>
+        <div class="menu-grid" id="menuGrid" hidden></div>
+      </section>
+
+      <a class="holiday-raffle-spotlight" href="#holiday-raffle" data-holiday-raffle="campaign" hidden>
+        <span><strong>Новогодний розыгрыш EDEN</strong><small>iPhone 18 Pro Max и четыре сертификата</small></span>
+        <span class="holiday-raffle-spotlight-action">Условия</span>
+      </a>
+
+      <section class="menu-hero" aria-labelledby="hero-title">
+        <div class="menu-hero-copy">
+          <h1 id="hero-title">Суши и роллы <span>в Дубоссарах</span></h1>
+          <p>Заказывайте в зал, навынос или с доставкой.</p>
+        </div>
+        <div class="hero-actions">
+          <a class="primary-action" href="#menu" data-select-category="">Выбрать блюда</a>
+        </div>
+      </section>
+
+      <section class="new-arrivals" id="newArrivals" aria-labelledby="newArrivalsTitle" hidden>
+        <div class="new-arrivals-heading">
+          <h2 id="newArrivalsTitle">Новинки</h2>
+          <div class="new-arrivals-controls" aria-label="Управление новинками">
+            <button type="button" data-new-arrivals-previous aria-label="Предыдущая новинка">←</button>
+            <button type="button" data-new-arrivals-toggle aria-pressed="false" aria-label="Приостановить автопрокрутку">Ⅱ Пауза</button>
+            <button type="button" data-new-arrivals-next aria-label="Следующая новинка">→</button>
+          </div>
+        </div>
+        <div class="new-arrivals-viewport" id="newArrivalsViewport"><div class="new-arrivals-track" id="newArrivalsTrack"></div></div>
+        <div class="new-arrivals-footer"><div class="new-arrivals-dots" id="newArrivalsDots" role="group" aria-label="Выбрать новинку"></div></div>
+        <p class="new-arrivals-status" id="newArrivalsStatus" role="status" aria-live="polite"></p>
       </section>
 
       <section class="holiday-raffle" id="holiday-raffle" aria-labelledby="holiday-raffle-title" data-holiday-raffle="campaign" hidden>
@@ -113,14 +120,8 @@
           </ol>
           <p><strong>Каждые полные 800 ₽ в одном заказе дают отдельный номер.</strong> Количество билетов не ограничено. Заказы без ФИО или телефона тоже участвуют.</p>
           <p>При заказе на сайте номера билетов появляются в личном кабинете сразу после оформления. Билеты участвуют в розыгрыше, если заказ оплачен <time datetime="2027-01-31">до 31 января 2027 года включительно</time> по времени Молдовы.</p>
-          <a class="primary-action holiday-raffle-menu" href="#menu" data-select-category="all">Перейти к меню</a>
+          <a class="primary-action holiday-raffle-menu" href="#menu" data-select-category="">Перейти к меню</a>
         </div>
-      </section>
-
-      <section class="category-showcase" id="categories" aria-labelledby="categories-title">
-        <div class="showcase-heading"><div><h2 id="categories-title">Разделы меню</h2></div><a href="#menu" data-select-category="all">Все позиции <span aria-hidden="true">↗</span></a></div>
-        <div class="category-tiles" id="categoryTiles"></div>
-        <button class="more-categories" id="moreCategories" type="button" aria-expanded="false" aria-controls="categoryTiles">Все разделы меню <span aria-hidden="true">＋</span></button>
       </section>
 
       <section class="reviews-section" id="reviews" aria-labelledby="reviewsTitle">
@@ -150,6 +151,11 @@
           <span class="shift-board-live"><i aria-hidden="true"></i> смена открыта</span>
         </div>
         <div class="shift-people" id="currentShiftGrid"></div>
+      </section>
+      <section class="menu-shell top-sales" id="top-sales" aria-labelledby="topSalesTitle" hidden>
+        <div class="section-heading"><h2 id="topSalesTitle">Топ продаж</h2></div>
+        <p class="category-description">Самые популярные блюда за последние 30 дней</p>
+        <div class="menu-grid" id="topSalesGrid"></div>
       </section>
     </main>
 
@@ -237,7 +243,7 @@
             <div class="cart-items" id="cartItems"></div>
             <div class="cart-empty" id="cartEmpty">
               <strong>Корзина пока пуста</strong>
-              <a class="primary-action" id="cartMenu" href="#menu">Перейти к меню</a>
+              <a class="primary-action" id="cartMenu" href="#menu" data-select-category="">Перейти к меню</a>
             </div>
           </section>
 
@@ -326,8 +332,8 @@
     <script src="street-menu-data.js?v=menu-prices-20261031-v1"></script>
     <script src="seasonal-menu-data.js?v=20261212-v3"></script>
     <script src="menu-search.js?v=street-199-search-20261005"></script>
-    <script src="public-catalog.js?v=20261227-v2"></script>
+    <script src="public-catalog.js?v=20261227-v3"></script>
     <script src="reviews.js?v=20261213-v2"></script>
-    <script src="app.js?v=20261227-v2"></script>
+    <script src="app.js?v=20261227-v3"></script>
   </body>
 </html>
