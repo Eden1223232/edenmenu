@@ -13,11 +13,11 @@
     <link rel="stylesheet" href="styles.css?v=raffle-closed-20261110" />
     <link rel="stylesheet" href="storefront.css?v=shift-photo-20261118" />
     <link rel="stylesheet" href="menu-search.css?v=street-199-search-20261005" />
-    <link rel="stylesheet" href="eden-refresh.css?v=20261214-v2" />
     <link rel="stylesheet" href="holiday-raffle.css?v=20261202-v1" />
     <link rel="stylesheet" href="reviews.css?v=20261213-v2" />
+    <link rel="stylesheet" href="eden-refresh.css?v=20261227-v2" />
   </head>
-  <body>
+  <body data-holiday="on">
     <div class="snowfall" aria-hidden="true"></div>
     <header class="site-header">
       <div class="site-header-inner">
@@ -51,10 +51,9 @@
         <div class="menu-hero-copy">
           <h1 id="hero-title">Суши и роллы <span>в Дубоссарах</span></h1>
           <p>Заказывайте в зал, навынос или с доставкой.</p>
-          <div class="hero-actions">
-            <a class="primary-action" href="#menu">Выбрать блюда</a>
-            <a class="hero-secondary-action" href="#newArrivals">Посмотреть новинки</a>
-          </div>
+        </div>
+        <div class="hero-actions">
+          <a class="primary-action" href="#menu">Выбрать блюда</a>
         </div>
       </section>
 
@@ -68,7 +67,7 @@
           </div>
         </div>
         <div class="new-arrivals-viewport" id="newArrivalsViewport"><div class="new-arrivals-track" id="newArrivalsTrack"></div></div>
-        <div class="new-arrivals-footer"><div class="new-arrivals-dots" id="newArrivalsDots" role="group" aria-label="Выбрать новинку"></div><span>Автопоказ · свайпайте на телефоне</span></div>
+        <div class="new-arrivals-footer"><div class="new-arrivals-dots" id="newArrivalsDots" role="group" aria-label="Выбрать новинку"></div></div>
         <p class="new-arrivals-status" id="newArrivalsStatus" role="status" aria-live="polite"></p>
       </section>
 
@@ -147,7 +146,7 @@
 
       <section class="shift-board" id="currentShiftSection" aria-labelledby="currentShiftTitle" aria-live="polite" hidden>
         <div class="shift-board-heading">
-          <div><p class="eyebrow">EDEN CREW / LIVE</p><h2 id="currentShiftTitle">Кто сейчас на смене</h2><p>Сотрудники с открытой сменой. Нажми или удерживай карточку — устроим маленький праздник.</p></div>
+          <div><h2 id="currentShiftTitle">Кто сейчас на смене</h2><p>Нажмите на карточку сотрудника, чтобы увидеть анимацию.</p></div>
           <span class="shift-board-live"><i aria-hidden="true"></i> смена открыта</span>
         </div>
         <div class="shift-people" id="currentShiftGrid"></div>
@@ -165,7 +164,7 @@
 
     <button class="floating-cart" id="floatingCartButton" type="button" aria-label="Открыть корзину">
       <span class="floating-cart-copy">
-        <span class="floating-cart-icon" aria-hidden="true">🛍</span>
+        <span class="floating-cart-icon" aria-hidden="true"></span>
         <span><strong>Корзина</strong><small><span data-cart-count>0</span> поз.</small></span>
       </span>
       <b data-cart-total>0 руб</b>
@@ -327,8 +326,8 @@
     <script src="street-menu-data.js?v=menu-prices-20261031-v1"></script>
     <script src="seasonal-menu-data.js?v=20261212-v3"></script>
     <script src="menu-search.js?v=street-199-search-20261005"></script>
-    <script src="public-catalog.js?v=20261214-v2"></script>
+    <script src="public-catalog.js?v=20261227-v2"></script>
     <script src="reviews.js?v=20261213-v2"></script>
-    <script src="app.js?v=20261214-v2"></script>
+    <script src="app.js?v=20261227-v2"></script>
   </body>
 </html>

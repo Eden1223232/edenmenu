@@ -280,8 +280,16 @@ function updateTopSales(ids) {
     : [];
 }
 
-const snackSauceItems = (menuCategories.find((category) => category.id === "sauces")?.items || [])
-  .filter((item) => item.isSnackSauce);
+function copyCatalog(categories) {
+  return categories.map((category) => ({
+    ...category,
+    items: category.items.map((item) => ({ ...item })),
+  }));
+}
+
+const staticCatalog = copyCatalog(menuCategories);
+let catalogRevision = null;
+let syncingCatalog = false;
 let currentNewArrival = 0;
 let newArrivalsPaused = false;
 let newArrivalsHovering = false;
@@ -466,6 +474,7 @@ function textMenu(category, items) {
 function renderMenu() {
   menuGrid.innerHTML = "";
   const selectedCategoryId = searchQuery ? "all" : activeCategoryId;
+  menuGrid.dataset.view = searchQuery ? "search" : selectedCategoryId === "all" ? "all" : "category";
   categorySelect.value = selectedCategoryId;
   filters.querySelectorAll("button").forEach((button) => {
     const selected = button.dataset.category === selectedCategoryId;
@@ -477,7 +486,7 @@ function renderMenu() {
   if (searchQuery) {
     const results = window.EdenMenuSearch.search(menuCategories, searchQuery);
     document.querySelector("#menuTitle").textContent = "Нашли для вас";
-    searchStatus.textContent = `Найдено: ${results.length} · Поиск по всему меню, независимо от раздела`;
+    searchStatus.textContent = `Найдено в меню: ${results.length}`;
     results.forEach(({item, category}) => {
       const card = itemCard(item);
       const label = document.createElement("span");
@@ -556,7 +565,7 @@ function updateCartIndicators() {
 
 function renderCart() {
   const lines = cartLines();
-  const availableSnackSauces = snackSauceItems.filter((item) => item.available);
+  const availableSnackSauces = [...catalogById.values()].filter((item) => item.available && item.isSnackSauce);
   const lineItemsMarkup = lines
     .map(
       ({ item, quantity }) => {
@@ -564,11 +573,16 @@ function renderCart() {
         return `
         <article class="cart-line">
           <div class="cart-line-copy">
-            <strong>${escapeHtml(item.name)}</strong>
-            <small>${meta ? `${escapeHtml(meta)} · ` : ""}${escapeHtml(formatPrice(item.priceKopecks))}</small>
+            ${item.image ? `<img src="${escapeHtml(item.image)}" alt="" loading="lazy" decoding="async">` : ""}
+            <div>
+              <strong>${escapeHtml(item.name)}</strong>
+              <small>${meta ? `${escapeHtml(meta)} · ` : ""}${escapeHtml(formatPrice(item.priceKopecks))}</small>
+            </div>
           </div>
           ${quantityControlMarkup(item, true)}
           <b>${escapeHtml(formatPrice(item.priceKopecks * quantity))}</b>
+          <button class="cart-line-remove" type="button" data-cart-action="remove" data-item-id="${escapeHtml(item.catalogId)}"
+            aria-label="Убрать ${escapeHtml(item.name)} из корзины">×</button>
         </article>`;
       },
     )
@@ -613,8 +627,20 @@ function changeQuantity(id, delta) {
   if (next) cart[id] = next;
   else delete cart[id];
   persistCart();
-  renderMenu();
-  renderNewArrivals();
+  // Update just this dish instead of rebuilding every photo and resetting the carousel.
+  const selector = `[data-catalog-id="${CSS.escape(id)}"]`;
+  for (const card of menuGrid.querySelectorAll(selector)) {
+    const control = card.querySelector(".item-purchase, .text-menu-purchase");
+    const compact = control.classList.contains("text-menu-purchase");
+    if (compact) control.querySelector(".add-to-cart, .quantity-control")?.remove();
+    else control.replaceChildren();
+    control.insertAdjacentHTML("beforeend", quantityControlMarkup(item, compact));
+  }
+  const slide = newArrivalsTrack.querySelector(`[data-product-id="${CSS.escape(id)}"]`)?.closest(".new-arrival-slide");
+  if (slide) {
+    const control = slide.querySelector(".add-to-cart, .quantity-control");
+    if (control) control.outerHTML = quantityControlMarkup(item);
+  }
   renderCart();
   if (productDialog?.open) renderProductDetail();
   cartFeedback.textContent = next ? `В корзине ${item.name}, ${next} шт.` : `${item.name} убран из корзины.`;
@@ -625,7 +651,7 @@ function handleCartAction(event) {
   if (!button) return;
   const { itemId, cartAction } = button.dataset;
   const restoreFocus = event.detail === 0 && document.activeElement === button;
-  changeQuantity(itemId, cartAction === "increase" ? 1 : -1);
+  changeQuantity(itemId, cartAction === "remove" ? -cart[itemId] : cartAction === "increase" ? 1 : -1);
   if (restoreFocus && !button.isConnected) {
     const selector = `[data-item-id="${CSS.escape(itemId)}"]`;
     const replacement = event.currentTarget.querySelector(`${selector}[data-cart-action="${cartAction}"]`)
@@ -673,12 +699,12 @@ function renderCategoryTiles() {
   const tiles = document.querySelector("#categoryTiles");
   tiles.innerHTML = menuSections().map((category, index) => {
     const featured = category.items.find((item) => item.image);
-    const photo = featured?.image;
+    const photo = category.image || featured?.image;
     const fullPhoto = category.id === "wok" || (category === topSalesCategory && featured?.imageFit === "contain");
     return `<a class="category-tile${index >= 8 ? " category-tile--extra" : ""}${fullPhoto ? " category-tile--full-photo" : ""}" href="#menu" data-select-category="${escapeHtml(category.id)}">
       ${photo ? `<img src="${escapeHtml(photo)}" alt="" loading="lazy" decoding="async">` : '<span class="category-wordmark" aria-hidden="true">EDEN</span>'}
       <span class="category-tile-copy"><strong>${escapeHtml(category.label)}</strong><small>${category.items.length} позиций <span aria-hidden="true">↗</span></small></span>
-      ${category.id === "street_rolls" ? '<span class="new-tag">НОВИНКА</span>' : ''}</a>`;
+      </a>`;
   }).join("");
   tiles.querySelectorAll("img").forEach((image) => image.addEventListener("error", () => image.remove(), { once: true }));
 }
@@ -750,12 +776,9 @@ function renderNewArrivals() {
         ${item.image
           ? `<img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.name)}" ${index === 0 ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">`
           : `<span class="new-arrival-placeholder" aria-hidden="true">EDEN</span>`}
-        <span class="new-arrival-badge">Новинка</span>
-        <span class="new-arrival-photo-hint">Смотреть состав <span aria-hidden="true">↗</span></span>
       </button>`}
       <div class="new-arrival-copy">
         ${textOnly ? '<span class="item-new-badge item-new-badge--inline">Новинка!</span>' : ""}
-        <p class="eyebrow">Попробуйте первым</p>
         <h3><button type="button" data-product-id="${escapeHtml(item.catalogId)}">${escapeHtml(item.name)}</button></h3>
         ${meta ? `<span class="new-arrival-meta">${escapeHtml(meta)}</span>` : ""}
         <p class="new-arrival-description${item.composition ? " new-arrival-description--full" : ""}">${escapeHtml(item.description || "Новинка меню EDEN.")}</p>
@@ -1251,17 +1274,34 @@ async function submitOrder(event) {
 }
 
 async function syncCatalog() {
+  if (syncingCatalog || submitting) return;
+  syncingCatalog = true;
   try {
+    const url = `${apiBase}/api/public-menu`;
     const response = await fetchWithTimeout(
-      `${apiBase}/api/public-menu`,
+      catalogRevision === null ? url : `${url}?revision=1`,
       { headers: { Accept: "application/json" }, cache: "no-store" },
       8000,
     );
     if (!response.ok) return;
-    const data = await response.json();
-    if (!window.EdenPublicCatalog.merge(menuCategories, data, apiBase)) return;
-    orderMenuCategories();
-    prioritizePhiladelphia();
+    let data = await response.json();
+    if (typeof data.holidayEnabled === "boolean") {
+      document.body.dataset.holiday = data.holidayEnabled ? "on" : "off";
+    }
+    if (catalogRevision !== null && data.revision === catalogRevision) return;
+    if (!Array.isArray(data.items)) {
+      const full = await fetchWithTimeout(url, { cache: "no-store" });
+      if (!full.ok) return;
+      data = await full.json();
+    }
+    if (submitting) return;
+    const categories = copyCatalog(staticCatalog);
+    if (!window.EdenPublicCatalog.merge(categories, data, apiBase)) return;
+    const previousCart = cartSummary();
+    menuCategories.splice(0, menuCategories.length, ...categories);
+    if (!data.categoryOrderManaged) orderMenuCategories();
+    const uramaki = menuCategories.find((category) => category.id === "urumaki");
+    if (!uramaki?.items.some((item) => Number.isSafeInteger(item.sortOrder))) prioritizePhiladelphia();
     catalogById.clear();
     for (const category of menuCategories) {
       for (const item of category.items) {
@@ -1278,6 +1318,12 @@ async function syncCatalog() {
     if (shouldDefaultToTopSales && topSalesCategory.items.length) activeCategoryId = topSalesCategory.id;
     if (activeCategoryId !== "all" && !menuSections().some((category) => category.id === activeCategoryId)) activeCategoryId = "all";
     persistCart();
+    const updatedCart = cartSummary();
+    if (catalogRevision !== null && (previousCart.count !== updatedCart.count || previousCart.totalKopecks !== updatedCart.totalKopecks)) {
+      const message = "Меню обновилось. Проверьте состав и сумму заказа.";
+      if (checkoutOpen) setOrderStatus(message, "is-error");
+      else showToast(message);
+    }
     renderFilters();
     renderCategoryTiles();
     if (requestedCategoryId && menuSections().some((category) => category.id === requestedCategoryId)) {
@@ -1291,8 +1337,11 @@ async function syncCatalog() {
       if (catalogById.has(selectedProductId)) renderProductDetail();
       else productDialog.close();
     }
+    catalogRevision = data.revision ?? null;
   } catch {
     /* Static prices remain visible; the server still verifies them at checkout. */
+  } finally {
+    syncingCatalog = false;
   }
 }
 
@@ -1310,6 +1359,12 @@ if (Date.now() < holidayRaffleDisplayDeadline) {
   }, 60000);
 }
 void syncCatalog();
+window.setInterval(() => {
+  if (!document.hidden && catalogRevision !== null) void syncCatalog();
+}, 30000);
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) void syncCatalog();
+});
 
 void refreshCurrentShifts();
 window.setInterval(() => {
@@ -1567,7 +1622,7 @@ void loadCustomerAccount();
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
     navigator.serviceWorker
-      .register("/sw.js?v=20261214-v2", { updateViaCache: "none" })
+      .register("/sw.js?v=20261227-v2", { updateViaCache: "none" })
       .then((registration) => registration.update())
       .catch(() => {
         /* Ordering remains available online when offline caching is unsupported. */

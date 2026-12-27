@@ -40,9 +40,15 @@
   }
 
   function getMeta(item) {
-    return Number.isSafeInteger(item.weightGrams) && item.weightGrams > 0
-      ? `${item.weightGrams} г`
-      : item.meta || "";
+    const portions = item.meta || "";
+    if (!Number.isSafeInteger(item.weightGrams) || item.weightGrams <= 0) return portions;
+    const count = portions.match(/\d+\s*шт\.?/i)?.[0];
+    return [count, `${item.weightGrams} г`].filter(Boolean).join(" · ");
+  }
+
+  function categoryIdFor(id, categoryById) {
+    if (id === "edenfood-other") return "products";
+    return categoryById.has(id) ? id : id.replace(/^edenfood-/, "");
   }
 
   function merge(categories, data, apiBase) {
@@ -71,13 +77,12 @@
 
     for (const row of rows) {
       if (!optedIn(row) || hidden.has(row.id) || !row.categoryId || !row.categoryName) continue;
-      const categoryId = row.categoryId === "edenfood-other"
-        ? "products"
-        : categoryById.has(row.categoryId) ? row.categoryId : row.categoryId.replace(/^edenfood-/, "");
+      const categoryId = categoryIdFor(row.categoryId, categoryById);
       let target = categoryById.get(categoryId);
       if (!target) {
         target = { id: categoryId, label: row.categoryName, items: [] };
         categories.push(target);
+        categoryById.set(categoryId, target);
         categoryById.set(categoryId, target);
       }
       const current = existing.get(row.id);
@@ -105,6 +110,23 @@
       else if (items.some((item) => Number.isSafeInteger(item.sortOrder))) {
         items.sort((left, right) => rank(left) - rank(right));
       }
+    }
+    const order = new Map();
+    if (Array.isArray(data.categories)) {
+      for (const row of data.categories) {
+        if (typeof row?.id !== "string") continue;
+        const id = categoryIdFor(row.id, categoryById);
+        const category = categoryById.get(id);
+        if (!category) continue;
+        if (row.name) category.label = row.name;
+        category.image = photoUrl(row.imageUrl, apiBase);
+        if (Number.isSafeInteger(row.sortOrder)) order.set(id, row.sortOrder);
+      }
+    }
+    if (data.categoryOrderManaged) {
+      categories.sort((a, b) =>
+        (order.get(a.id) ?? Number.MAX_SAFE_INTEGER) - (order.get(b.id) ?? Number.MAX_SAFE_INTEGER),
+      );
     }
     return true;
   }
