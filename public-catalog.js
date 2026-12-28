@@ -15,7 +15,6 @@
     }
   }
 
-  const normalize = (name) => String(name || "").trim().toLocaleLowerCase("ru").replaceAll("ё", "е").replace(/\s+/g, " ");
   const optedIn = (item) => item?.publicVisible === 1 || item?.publicVisible === true;
 
   function photoUrl(value, apiBase) {
@@ -33,6 +32,7 @@
   function applyPrice(item, row) {
     item.available = row.available !== 0 && row.available !== false;
     item.priceKopecks = row.priceKopecks;
+    if (item.originalPriceKopecks <= row.priceKopecks) delete item.originalPriceKopecks;
     item.weightGrams = row.weightGrams;
     item.sortOrder = row.sortOrder;
     const rubles = row.priceKopecks / 100;
@@ -68,7 +68,10 @@
         existing.set(id, { item, category });
         const row = live.get(id);
         if (!optedIn(row) && !item.enquiryOnly) {
-          if (row && normalize(row.name) === normalize(item.name)) applyPrice(item, row);
+          if (row) {
+            item.name = row.name;
+            applyPrice(item, row);
+          }
           else item.available = false;
         }
         return true;
@@ -82,7 +85,6 @@
       if (!target) {
         target = { id: categoryId, label: row.categoryName, items: [] };
         categories.push(target);
-        categoryById.set(categoryId, target);
         categoryById.set(categoryId, target);
       }
       const current = existing.get(row.id);

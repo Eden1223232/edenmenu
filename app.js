@@ -1209,6 +1209,7 @@ async function submitOrder(event) {
   };
   const payload = {
     ...basePayload,
+    expectedTotal: cartSummary().totalKopecks,
     clientRequestId: requestIdForPayload(basePayload),
   };
   submitting = true;
@@ -1270,6 +1271,10 @@ async function submitOrder(event) {
           ? error.message
           : "Не удалось отправить заказ. Попробуйте ещё раз.";
     setOrderStatus(message, "is-error");
+    if (error?.status === 409) {
+      submitting = false;
+      await syncCatalog();
+    }
     if (error?.status === 401) {
       setCustomer(null);
       submitting = false;
@@ -1290,7 +1295,7 @@ async function syncCatalog() {
     const response = await fetchWithTimeout(
       catalogRevision === null ? url : `${url}?revision=1`,
       { headers: { Accept: "application/json" }, cache: "no-store" },
-      8000,
+      20000,
     );
     if (!response.ok) return;
     let data = await response.json();
@@ -1299,7 +1304,7 @@ async function syncCatalog() {
     }
     if (catalogRevision !== null && data.revision === catalogRevision) return;
     if (!Array.isArray(data.items)) {
-      const full = await fetchWithTimeout(url, { cache: "no-store" });
+      const full = await fetchWithTimeout(url, { cache: "no-store" }, 20000);
       if (!full.ok) return;
       data = await full.json();
     }
@@ -1369,8 +1374,10 @@ if (Date.now() < holidayRaffleDisplayDeadline) {
 }
 void syncCatalog();
 window.setInterval(() => {
-  if (!document.hidden && catalogRevision !== null) void syncCatalog();
-}, 30000);
+  if (!document.hidden) void syncCatalog();
+}, 8000);
+window.addEventListener('online', syncCatalog);
+window.addEventListener('pageshow', syncCatalog);
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden) void syncCatalog();
 });
